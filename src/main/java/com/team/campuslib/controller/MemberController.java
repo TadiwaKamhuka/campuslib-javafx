@@ -43,6 +43,7 @@ public class MemberController {
     private void initialize() {
         memberComboBox.setCellFactory(this::createMemberCell);
         memberComboBox.setButtonCell(createMemberCell(null));
+        memberList.setCellFactory(this::createMemberCell);
         memberComboBox.valueProperty().addListener(
                 (observable, oldValue, newValue) ->
                         registrationErrorLabel.setText(""));
