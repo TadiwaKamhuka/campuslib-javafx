@@ -147,7 +147,7 @@ public class MainController {
 
             User currentUser = SessionManager.getInstance().getCurrentUser();
 
-            dashboardController.configureCurrentUser(currentUser);
+            dashboardController.configureCurrentUser(currentUser, demoRole);
         }
 
         contentArea.getChildren().setAll(page);
