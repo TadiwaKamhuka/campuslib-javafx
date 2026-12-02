@@ -12,6 +12,9 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 
+import com.team.campuslib.model.User;
+import com.team.campuslib.util.SessionManager;
+
 public class MainController {
 
     @FXML
@@ -140,19 +143,11 @@ public class MainController {
 
 
         if ("DashboardView.fxml".equals(filename)) {
-            Label dashboardTitle =
-                    (Label) loader.getNamespace().get("dashboardTitle");
+            DashboardController dashboardController = loader.getController();
 
-            Label welcomeLabel =
-                    (Label) loader.getNamespace().get("welcomeLabel");
+            User currentUser = SessionManager.getInstance().getCurrentUser();
 
-            dashboardTitle.setText(
-                    "ADMIN".equals(demoRole)
-                            ? "Admin Dashboard"
-                            : "Student Dashboard"
-            );
-
-            welcomeLabel.setText("Welcome back, " + demoUsername);
+            dashboardController.configureCurrentUser(currentUser);
         }
 
         contentArea.getChildren().setAll(page);
