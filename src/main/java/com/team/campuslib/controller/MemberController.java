@@ -13,6 +13,9 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 
+import java.util.List;
+import java.util.stream.Collectors;
+
 public class MemberController {
 
     @FXML
@@ -92,9 +95,17 @@ public class MemberController {
 
     private void refreshMembers() {
         try {
-            memberComboBox.setItems(FXCollections
-                    .observableArrayList(memberService.getAllMembers()));
-            memberList.setItems(memberComboBox.getItems());
+            List<Member> members = memberService.getAllMembers();
+
+            List<Member> activeMembers = members.stream()
+                    .filter(Member::isActive)
+                    .collect(Collectors.toList());
+
+            memberComboBox.setItems(
+                    FXCollections.observableArrayList(activeMembers));
+
+            memberList.setItems(
+                    FXCollections.observableArrayList(members));
         } catch (RuntimeException exception) {
             registrationErrorLabel.setText(
                     "Unable to load members. Please try again.");
