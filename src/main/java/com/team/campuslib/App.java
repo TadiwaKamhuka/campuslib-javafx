@@ -36,7 +36,7 @@ public class App extends Application {
         scene.getStylesheets().add(
                 Objects.requireNonNull(
                         App.class.getResource(
-                                "/com/team/campuslib/css/style.css"),
+                                "/com/team/campuslib/css/modern-style.css"),
                         "style.css not found"
                 ).toExternalForm()
         );
