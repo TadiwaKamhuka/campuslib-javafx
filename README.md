@@ -7,3 +7,10 @@ README.md
 ## Setup and Troubleshooting  
 - SeedDataInitializer populates starter records on startup when needed; verify DatabaseManager if startup fails.  
 - SessionManager tracks active session state after AuthService sign-in. 
+  
+## Documentation Index  
+- docs/architecture.md: System layers, design patterns, controllers, services, repositories, and database utilities.  
+- docs/user-guide.md: User workflows, sign-up, linked members, authentication checks, and daily usage.  
+- docs/loan-rules.md: Borrowing limits, loan duration, active-member requirements, and return rules.  
+- docs/demo-script.md: Step-by-step walkthrough and verification checklist for presentations.  
+- docs/ui-style-guide.md: JavaFX layout, view styling, and screen consistency notes. 
