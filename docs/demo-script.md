@@ -31,3 +31,7 @@ This script defines the required step-by-step flow for demonstrating the CampusL
 ## Pre-Presentation Readiness Check  
 - Confirm test coverage report and frontend review updates are completed before the final runthrough.  
 - Verify sample seed data loads cleanly and reset test records between demo runs if needed. 
+  
+## Loan Rule Edge Cases to Show  
+- Confirm a member cannot exceed 5 active loans at once or hold two active loans for the same book.  
+- Confirm inactive members cannot borrow books, and returning a loan restores available copies up to total copies. 
