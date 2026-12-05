@@ -39,3 +39,7 @@ Students can browse the catalog and borrow available books.
 - **Authentication and Session Management:** Users log in via AuthService with active session tracking via SessionManager.  
 - **Seed Data:** On startup, SeedDataInitializer populates initial sample users, members, books, and loans for immediate testing and demonstration.  
 - **Live Dashboard and Modules:** Dashboard statistics, member management, book catalog, and loan checkout/return workflows are connected to live database repositories and refresh automatically. 
+  
+## Sign-Up, Linked Members, and Loan Rules  
+- **Account Creation and Login:** New users can register via SignUpView, select an available linked member ID, and sign in through LoginView; deactivated student member accounts are blocked from logging in.  
+- **Loan Rules:** See docs/loan-rules.md for borrowing and loan policy details. 

@@ -32,3 +32,8 @@ The application strictly separates concerns into three layers:
   
 ## Latest Status Update (PR #10)  
 - **In Code Review (PR #10):** Member, Loan, Auth, Session, Observer, Dashboard, and seed data updates (awaiting review/merge into develop). 
+  
+## Frontend-Backend Wiring and Validation (PR #19)  
+- **Controllers Added/Updated:** BookTableController, MemberController, SignUpController, and LoginController wired to LoginView.fxml, MemberView.fxml, and SignUpView.fxml.  
+- **Auth and Member Updates:** AuthService blocks logins for deactivated student members and provides getMemberIdsWithAccounts for linked-member selection; MemberService.addMember returns the saved Member.  
+- **Data and Checks:** Added DatabaseManager, ExtraChecks, and updated LoanService, BookRepository, UserRepository, and Transactions. 
