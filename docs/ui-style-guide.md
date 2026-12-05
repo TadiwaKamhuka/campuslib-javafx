@@ -40,4 +40,7 @@ The application uses the default JavaFX system font.
 * **Buttons:**
   * **Primary Action:** Blue filled button (`#1D4ED8`)
   * **Secondary Action:** White button with gray border
-  * **Destructive Action:** Red filled button (`#DC2626`)
+  * **Destructive Action:** Red filled button (`#DC2626`)  
+## Screen Consistency Notes  
+- Keep LoginView.fxml, SignUpView.fxml, and MemberView.fxml aligned on spacing, labels, and validation messages.  
+- Coordinate final styling polish with the ongoing stylesheet and frontend review updates. 
