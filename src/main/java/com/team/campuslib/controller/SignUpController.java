@@ -207,7 +207,7 @@ public class SignUpController {
         try {
             user = authService.signUp(
                     fullName, email, phone, username, password);
-        } catch (IllegalArgumentException exception) {
+        } catch (IllegalArgumentException | IllegalStateException exception) {
             passwordField.clear();
             showError(exception.getMessage());
             return;

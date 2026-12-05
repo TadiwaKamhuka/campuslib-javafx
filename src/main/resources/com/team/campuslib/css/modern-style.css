@@ -887,3 +887,44 @@
 .pager-button:disabled { -fx-opacity: 1; -fx-text-fill: #B6C2D6; -fx-background-color: transparent; }
 .pager-button-selected,
 .pager-button-selected:hover { -fx-background-color: #1D4ED8; -fx-text-fill: #FFFFFF; -fx-font-size: 14px; }
+
+
+
+
+/* ===== Members v4 (append after the Members v2 block; repeating v3 rules is harmless) ===== */
+
+.members-scroll { -fx-background-color: transparent; -fx-background: transparent; -fx-padding: 0; }
+.members-scroll > .viewport { -fx-background-color: transparent; }
+
+.member-account {
+    -fx-padding: 3 12 3 12;
+    -fx-background-radius: 12;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+.member-account-linked { -fx-background-color: #DBEAFE; -fx-text-fill: #1D4ED8; }
+.member-account-none   { -fx-background-color: #F1F5F9; -fx-text-fill: #64748B; }
+
+.row-menu-button {
+    -fx-background-color: transparent;
+    -fx-border-color: #D8E0EC;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 2 8 2 8;
+    -fx-text-fill: #475569;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+.row-menu-button:hover,
+.row-menu-button:showing { -fx-background-color: #EEF3FB; -fx-text-fill: #1D4ED8; }
+.row-menu-button > .arrow-button { -fx-padding: 0; }
+.row-menu-button > .arrow-button > .arrow { -fx-background-color: transparent; -fx-padding: 0; }
+
+.context-menu { -fx-background-color: #FFFFFF; -fx-background-radius: 10; -fx-padding: 6; }
+.menu-item.danger-item .label { -fx-text-fill: #DC2626; }
+
+.pager-button { -fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #334155; }
+.pager-button:hover { -fx-background-color: #E2EAF7; -fx-text-fill: #1D4ED8; }
+.pager-button:disabled { -fx-opacity: 1; -fx-text-fill: #B6C2D6; -fx-background-color: transparent; }
+.pager-button-selected,
+.pager-button-selected:hover { -fx-background-color: #1D4ED8; -fx-text-fill: #FFFFFF; -fx-font-size: 14px; }
