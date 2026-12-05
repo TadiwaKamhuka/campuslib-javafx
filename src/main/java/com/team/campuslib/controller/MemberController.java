@@ -4,11 +4,8 @@ import com.team.campuslib.model.Member;
 import com.team.campuslib.observer.DataChangePublisher;
 import com.team.campuslib.observer.DataChangeType;
 import com.team.campuslib.observer.FxDataChangeListener;
-import com.team.campuslib.repository.RepositoryFactory;
-import com.team.campuslib.repository.UserRepository;
 import com.team.campuslib.service.AuthService;
 import com.team.campuslib.service.MemberService;
-import com.team.campuslib.util.Transactions;
 
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleStringProperty;
@@ -39,7 +36,6 @@ import javafx.scene.layout.VBox;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -205,7 +201,8 @@ public class MemberController {
 
             registrationSuccessLabel.setText(
                     "Student account created for "
-                            + member.getFullName() + ".");
+                            + member.getFullName() + ". Username: "
+                            + username.trim().toLowerCase(Locale.ROOT) + ".");
 
             usernameField.clear();
             passwordField.clear();
@@ -218,7 +215,6 @@ public class MemberController {
     }
 
     @FXML
-<<<<<<< HEAD
     private void handleAddMember() {
         showMemberForm(null);
     }
@@ -233,9 +229,10 @@ public class MemberController {
                 boolean confirmed = confirm(
                         "Deactivate member",
                         "Deactivate " + member.getFullName() + "?",
-                        "Inactive members cannot be selected when "
-                                + "registering student accounts. "
-                                + "You can activate them again later.",
+                        "Their student login (if they have one) will be "
+                                + "blocked, and they cannot be selected when "
+                                + "registering accounts. You can activate "
+                                + "them again later.",
                         "Deactivate");
 
                 if (!confirmed) {
@@ -331,7 +328,7 @@ public class MemberController {
                 .lookupButton(saveType);
         saveButton.getStyleClass().add("primary-button");
 
-        boolean[] saved = {false};
+        String[] resultMessage = {null};
 
         saveButton.addEventFilter(ActionEvent.ACTION, event -> {
             String fullName = nameField.getText().trim();
@@ -356,12 +353,15 @@ public class MemberController {
                         existing.setPhone(oldPhone);
                         throw exception;
                     }
-                } else {
-                    memberService.addMember(
-                            new Member(fullName, email, phone));
-                }
 
-                saved[0] = true;
+                    resultMessage[0] = "Member updated.";
+                } else {
+                    Member created = memberService.addMember(
+                            new Member(fullName, email, phone));
+
+                    resultMessage[0] = "Member added: "
+                            + created.getFullName() + ".";
+                }
 
             } catch (IllegalArgumentException | IllegalStateException exception) {
                 dialogError.setText(exception.getMessage());
@@ -376,10 +376,9 @@ public class MemberController {
 
         dialog.showAndWait();
 
-        if (saved[0]) {
+        if (resultMessage[0] != null) {
             refreshMembers();
-            showActionMessage(
-                    editing ? "Member updated." : "Member added.", false);
+            showActionMessage(resultMessage[0], false);
         }
     }
 
@@ -600,55 +599,10 @@ public class MemberController {
                 });
     }
 
-=======
-    private TextField newNameField;
-
-    @FXML
-    private TextField newEmailField;
-
-    @FXML
-    private TextField newPhoneField;
-
-    @FXML
-    private Label addMemberErrorLabel;
-
-    @FXML
-    private Label addMemberSuccessLabel;
-
-    @FXML
-    private void handleAddMember() {
-        addMemberErrorLabel.setText("");
-        addMemberSuccessLabel.setText("");
-
-        Member member = new Member(
-                newNameField.getText(),
-                newEmailField.getText(),
-                newPhoneField.getText());
-
-        try {
-            memberService.addMember(member);
-
-            addMemberSuccessLabel.setText(
-                    "Member added: " + member.getFullName() + ".");
-
-            newNameField.clear();
-            newEmailField.clear();
-            newPhoneField.clear();
-            refreshMembers();
-
-        } catch (RuntimeException exception) {
-            addMemberErrorLabel.setText(exception.getMessage());
-        }
-    }
-
->>>>>>> origin/develop
     private void refreshMembers() {
         try {
             List<Member> members = memberService.getAllMembers();
-
-            // TODO: replace with a service method (e.g. AuthService
-            // .getMemberIdsWithAccounts()) once the backend provides one.
-            Set<Long> linked = loadLinkedMemberIds(members);
+            Set<Long> linked = authService.getMemberIdsWithAccounts();
 
             List<Member> eligibleMembers = members.stream()
                     .filter(Member::isActive)
@@ -674,21 +628,6 @@ public class MemberController {
             registrationErrorLabel.setText(
                     "Unable to load members. Please try again.");
         }
-    }
-
-    private Set<Long> loadLinkedMemberIds(List<Member> members) {
-        return Transactions.read(em -> {
-            UserRepository users = RepositoryFactory.createUserRepository(em);
-            Set<Long> ids = new HashSet<>();
-
-            for (Member member : members) {
-                if (users.existsByMemberId(member.getId())) {
-                    ids.add(member.getId());
-                }
-            }
-
-            return ids;
-        });
     }
 
     private void filterMembers(boolean resetPage) {
