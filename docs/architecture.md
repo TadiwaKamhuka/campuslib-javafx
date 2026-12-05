@@ -37,3 +37,8 @@ The application strictly separates concerns into three layers:
 - **Controllers Added/Updated:** BookTableController, MemberController, SignUpController, and LoginController wired to LoginView.fxml, MemberView.fxml, and SignUpView.fxml.  
 - **Auth and Member Updates:** AuthService blocks logins for deactivated student members and provides getMemberIdsWithAccounts for linked-member selection; MemberService.addMember returns the saved Member.  
 - **Data and Checks:** Added DatabaseManager, ExtraChecks, and updated LoanService, BookRepository, UserRepository, and Transactions. 
+  
+  
+## Live UI Synchronization Flow  
+- DataChangePublisher notifies registered DataChangeListener and FxDataChangeListener instances when DataChangeType events occur.  
+- Controllers and views refresh displayed tables and states without manual full-application restarts. 
