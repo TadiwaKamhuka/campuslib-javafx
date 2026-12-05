@@ -27,3 +27,7 @@ This script defines the required step-by-step flow for demonstrating the CampusL
 - Confirm deactivated student member accounts are blocked from logging in.  
 - Check MemberView, BookTableController, and live UI updates across views.  
 - Test loan rules from docs/loan-rules.md (14-day period, max 5 active loans, no duplicate active book loan, active member required, copy restoration on return). 
+  
+## Pre-Presentation Readiness Check  
+- Confirm test coverage report and frontend review updates are completed before the final runthrough.  
+- Verify sample seed data loads cleanly and reset test records between demo runs if needed. 
