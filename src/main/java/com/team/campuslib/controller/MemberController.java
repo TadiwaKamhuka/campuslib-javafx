@@ -218,6 +218,7 @@ public class MemberController {
     }
 
     @FXML
+<<<<<<< HEAD
     private void handleAddMember() {
         showMemberForm(null);
     }
@@ -599,6 +600,48 @@ public class MemberController {
                 });
     }
 
+=======
+    private TextField newNameField;
+
+    @FXML
+    private TextField newEmailField;
+
+    @FXML
+    private TextField newPhoneField;
+
+    @FXML
+    private Label addMemberErrorLabel;
+
+    @FXML
+    private Label addMemberSuccessLabel;
+
+    @FXML
+    private void handleAddMember() {
+        addMemberErrorLabel.setText("");
+        addMemberSuccessLabel.setText("");
+
+        Member member = new Member(
+                newNameField.getText(),
+                newEmailField.getText(),
+                newPhoneField.getText());
+
+        try {
+            memberService.addMember(member);
+
+            addMemberSuccessLabel.setText(
+                    "Member added: " + member.getFullName() + ".");
+
+            newNameField.clear();
+            newEmailField.clear();
+            newPhoneField.clear();
+            refreshMembers();
+
+        } catch (RuntimeException exception) {
+            addMemberErrorLabel.setText(exception.getMessage());
+        }
+    }
+
+>>>>>>> origin/develop
     private void refreshMembers() {
         try {
             List<Member> members = memberService.getAllMembers();

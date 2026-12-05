@@ -37,6 +37,14 @@ public class UserRepository {
         return count > 0;
     }
 
+    public java.util.Set<Long> findMemberIdsWithAccounts() {
+        return new java.util.HashSet<>(entityManager
+                .createQuery(
+                        "SELECT u.memberId FROM User u WHERE u.memberId IS NOT NULL",
+                        Long.class)
+                .getResultList());
+    }
+
     public long count() {
         return entityManager
                 .createQuery("SELECT COUNT(u) FROM User u", Long.class)

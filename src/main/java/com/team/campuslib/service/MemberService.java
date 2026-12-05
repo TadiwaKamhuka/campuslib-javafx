@@ -40,12 +40,12 @@ public class MemberService {
                 RepositoryFactory.createMemberRepository(em).search(query));
     }
 
-    public void addMember(Member member) {
+    public Member addMember(Member member) {
         SessionManager.getInstance().requireAdmin();
         normalise(member);
         requireValid(ValidationHelper.validateMember(member));
 
-        Transactions.write(em -> {
+        Member saved = Transactions.write(em -> {
             MemberRepository repository =
                     RepositoryFactory.createMemberRepository(em);
 
@@ -60,10 +60,11 @@ public class MemberService {
 
             member.setActive(true);
             repository.save(member);
-            return null;
+            return member;
         });
 
         DataChangePublisher.publish(DataChangeType.MEMBERS);
+       return saved;
     }
 
     public Member updateMember(Member member) {

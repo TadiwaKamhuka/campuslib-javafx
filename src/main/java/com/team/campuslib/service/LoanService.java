@@ -82,7 +82,11 @@ public class LoanService {
             LocalDate today = LocalDate.now();
             Loan loan = new Loan(book, member, today, today.plusDays(LOAN_DAYS));
 
-            book.setAvailableCopies(book.getAvailableCopies() - 1);
+            if (!books.decrementAvailable(bookId)) {
+               throw new IllegalStateException(
+                       "No copies of this book are currently available.");
+           }
+           em.refresh(book);
             loans.save(loan);
 
             return LoanRow.from(loan);
