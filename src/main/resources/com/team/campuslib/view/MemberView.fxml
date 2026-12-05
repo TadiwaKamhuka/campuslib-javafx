@@ -5,13 +5,18 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox xmlns="http://javafx.com/javafx/21"
-      xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="com.team.campuslib.controller.MemberController"
-      spacing="20">
+<ScrollPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.team.campuslib.controller.MemberController"
+            fitToWidth="true"
+            hbarPolicy="NEVER"
+            style="-fx-background-color: transparent; -fx-background: transparent;">
+    <content>
+<VBox spacing="20">
 
    <VBox styleClass="page-header">
        <Label text="Members"
@@ -20,6 +25,49 @@
        <Label text="Manage library members and student accounts."
               styleClass="page-subtitle"/>
    </VBox>
+
+    <VBox styleClass="card"
+          spacing="15">
+
+        <Label text="Add new member"
+               styleClass="page-title"/>
+
+        <VBox styleClass="form-field">
+            <Label text="Full name"
+                   styleClass="form-label"/>
+            <TextField fx:id="newNameField"
+                       styleClass="input-field"
+                       promptText="Enter full name"/>
+        </VBox>
+
+        <VBox styleClass="form-field">
+            <Label text="Email"
+                   styleClass="form-label"/>
+            <TextField fx:id="newEmailField"
+                       styleClass="input-field"
+                       promptText="name@example.com"/>
+        </VBox>
+
+        <VBox styleClass="form-field">
+            <Label text="Phone (optional)"
+                   styleClass="form-label"/>
+            <TextField fx:id="newPhoneField"
+                       styleClass="input-field"
+                       promptText="Enter phone number"/>
+        </VBox>
+
+        <Label fx:id="addMemberErrorLabel"
+               styleClass="error-label"
+               wrapText="true"/>
+
+        <Label fx:id="addMemberSuccessLabel"
+               styleClass="page-subtitle"
+               wrapText="true"/>
+
+        <Button text="Add member"
+                styleClass="button"
+                onAction="#handleAddMember"/>
+    </VBox>
 
    <VBox styleClass="card"
          spacing="15">
@@ -78,3 +126,5 @@
                  prefHeight="280"/>
    </VBox>
 </VBox>
+    </content>
+</ScrollPane>

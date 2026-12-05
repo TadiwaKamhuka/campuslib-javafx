@@ -90,6 +90,47 @@ public class MemberController {
         }
     }
 
+    @FXML
+    private TextField newNameField;
+
+    @FXML
+    private TextField newEmailField;
+
+    @FXML
+    private TextField newPhoneField;
+
+    @FXML
+    private Label addMemberErrorLabel;
+
+    @FXML
+    private Label addMemberSuccessLabel;
+
+    @FXML
+    private void handleAddMember() {
+        addMemberErrorLabel.setText("");
+        addMemberSuccessLabel.setText("");
+
+        Member member = new Member(
+                newNameField.getText(),
+                newEmailField.getText(),
+                newPhoneField.getText());
+
+        try {
+            memberService.addMember(member);
+
+            addMemberSuccessLabel.setText(
+                    "Member added: " + member.getFullName() + ".");
+
+            newNameField.clear();
+            newEmailField.clear();
+            newPhoneField.clear();
+            refreshMembers();
+
+        } catch (RuntimeException exception) {
+            addMemberErrorLabel.setText(exception.getMessage());
+        }
+    }
+
     private void refreshMembers() {
         try {
             memberComboBox.setItems(FXCollections

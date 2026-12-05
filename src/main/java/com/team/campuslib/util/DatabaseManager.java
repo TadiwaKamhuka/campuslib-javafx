@@ -17,6 +17,34 @@ public final class DatabaseManager {
                 Persistence.createEntityManagerFactory(
                         PERSISTENCE_UNIT_NAME
                 );
+        ensureIndexes();
+    }
+
+    private static final String[] INDEX_SQL = {
+            "CREATE UNIQUE INDEX IF NOT EXISTS ux_users_member_id ON users(member_id)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS ux_members_email ON members(email)"
+    };
+
+    private void ensureIndexes() {
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            for (String sql : INDEX_SQL) {
+                var tx = em.getTransaction();
+                try {
+                    tx.begin();
+                    em.createNativeQuery(sql).executeUpdate();
+                    tx.commit();
+                } catch (RuntimeException e) {
+                    if (tx.isActive()) {
+                        tx.rollback();
+                    }
+                    System.err.println("Could not create index (duplicate data?): "
+                            + e.getMessage());
+                }
+            }
+        } finally {
+            em.close();
+        }
     }
 
     private static class Holder {

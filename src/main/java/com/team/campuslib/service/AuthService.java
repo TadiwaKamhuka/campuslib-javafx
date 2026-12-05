@@ -28,13 +28,25 @@ public class AuthService {
 
         User user = Transactions.read(em ->
                 RepositoryFactory.createUserRepository(em)
-                        .findByUsername(username.trim())
+                        .findByUsername(username.trim().toLowerCase(Locale.ROOT))
                         .orElse(null));
 
         if (user == null
                 || !user.isActive()
                 || !BCrypt.checkpw(password, user.getPasswordHash())) {
             throw new IllegalArgumentException("Invalid username or password.");
+        }
+
+        if (user.getRole() == Role.STUDENT && user.getMemberId() != null) {
+            Member member = Transactions.read(em ->
+                    RepositoryFactory.createMemberRepository(em)
+                            .findById(user.getMemberId())
+                            .orElse(null));
+
+            if (member == null || !member.isActive()) {
+                throw new IllegalArgumentException(
+                        "This member account is deactivated. Please contact an administrator.");
+            }
         }
 
         SessionManager.getInstance().login(user);
@@ -51,7 +63,7 @@ public class AuthService {
 
     public void registerStudent(String username, String password, Long memberId) {
         SessionManager.getInstance().requireAdmin();
-        String name = username == null ? "" : username.trim();
+        String name = username == null ? "" : username.trim().toLowerCase(Locale.ROOT);
 
         if (name.length() < 3) {
             throw new IllegalArgumentException(
@@ -103,7 +115,7 @@ public class AuthService {
     public User createUser(String username, String password, Role role, Long memberId) {
         SessionManager.getInstance().requireAdmin();
 
-        String name = username == null ? "" : username.trim();
+        String name = username == null ? "" : username.trim().toLowerCase(Locale.ROOT);
 
         if (name.length() < 3) {
             throw new IllegalArgumentException(
@@ -171,6 +183,13 @@ public class AuthService {
         });
     }
 
+    public java.util.Set<Long> getMemberIdsWithAccounts() {
+        SessionManager.getInstance().requireAdmin();
+        return Transactions.read(em ->
+                RepositoryFactory.createUserRepository(em)
+                        .findMemberIdsWithAccounts());
+    }
+
     public User signUp(
             String fullName,
             String email,
@@ -178,6 +197,11 @@ public class AuthService {
             String username,
             String password
     ) {
+        if (SessionManager.getInstance().getCurrentUser() != null) {
+            throw new IllegalStateException(
+                    "Log out before creating a new account.");
+        }
+
         Member member = new Member(fullName, email, phone);
 
         if (member.getFullName() != null) {
@@ -199,7 +223,7 @@ public class AuthService {
             throw new IllegalArgumentException(error);
         }
 
-        String name = username == null ? "" : username.trim();
+        String name = username == null ? "" : username.trim().toLowerCase(Locale.ROOT);
 
         if (name.length() < 3) {
             throw new IllegalArgumentException(

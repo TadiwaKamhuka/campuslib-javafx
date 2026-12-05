@@ -83,6 +83,14 @@ public class BookRepository {
         return count > 0;
     }
 
+    public boolean decrementAvailable(Long id) {
+        return entityManager
+                .createQuery("UPDATE Book b SET b.availableCopies = b.availableCopies - 1 "
+                        + "WHERE b.id = :id AND b.availableCopies > 0")
+                .setParameter("id", id)
+                .executeUpdate() == 1;
+    }
+
     public long countLoans(Long bookId) {
         return entityManager
                 .createQuery(
