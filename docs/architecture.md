@@ -42,3 +42,7 @@ The application strictly separates concerns into three layers:
 ## Live UI Synchronization Flow  
 - DataChangePublisher notifies registered DataChangeListener and FxDataChangeListener instances when DataChangeType events occur.  
 - Controllers and views refresh displayed tables and states without manual full-application restarts. 
+  
+## Validation and Transaction Helpers  
+- ExtraChecks, LoanChecks, and ServiceChecks support domain rule enforcement across operations.  
+- Transactions and DatabaseManager coordinate database access and transactional consistency. 
