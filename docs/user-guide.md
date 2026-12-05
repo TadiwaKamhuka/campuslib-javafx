@@ -43,3 +43,7 @@ Students can browse the catalog and borrow available books.
 ## Sign-Up, Linked Members, and Loan Rules  
 - **Account Creation and Login:** New users can register via SignUpView, select an available linked member ID, and sign in through LoginView; deactivated student member accounts are blocked from logging in.  
 - **Loan Rules:** See docs/loan-rules.md for borrowing and loan policy details. 
+  
+## Session and Role Behavior  
+- Active login state is maintained in SessionManager for the current session.  
+- Deactivated student member records cannot log in, and sign-up restricts linked member selection to available IDs. 
