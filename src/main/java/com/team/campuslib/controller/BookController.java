@@ -2,6 +2,9 @@ package com.team.campuslib.controller;
 
 import com.team.campuslib.model.Book;
 import com.team.campuslib.model.User;
+import com.team.campuslib.observer.DataChangePublisher;
+import com.team.campuslib.observer.DataChangeType;
+import com.team.campuslib.observer.FxDataChangeListener;
 import com.team.campuslib.service.BookService;
 import com.team.campuslib.service.LoanService;
 import com.team.campuslib.util.SessionManager;
@@ -27,15 +30,39 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 public class BookController {
 
+    private static final String ALL_CATEGORIES = "All Categories";
+
+    private static final DateTimeFormatter DATE_FORMAT =
+            DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy", Locale.ENGLISH);
+
     private final BookService bookService = new BookService();
 
     private final LoanService loanService = new LoanService();
+
+    private final FxDataChangeListener booksListener =
+            new FxDataChangeListener(DataChangeType.BOOKS, this::refreshBooks);
+
+    private boolean updatingCategories;
+
+    @FXML
+    private VBox booksRoot;
+
+    @FXML
+    private Label dateLabel;
+
+    @FXML
+    private Label resultCountLabel;
 
     @FXML
     private Button addBookButton;
@@ -49,6 +76,9 @@ public class BookController {
 
     @FXML
     private ComboBox<String> searchTypeComboBox;
+
+    @FXML
+    private ComboBox<String> categoryComboBox;
 
     @FXML
     private TableView<Book> booksTable;
@@ -75,12 +105,17 @@ public class BookController {
     private void initialize() {
         defaultPlaceholder = booksTable.getPlaceholder();
 
+        dateLabel.setText(LocalDate.now().format(DATE_FORMAT));
+
         configureTableColumns();
 
         searchTypeComboBox.getItems().setAll(
                 "Title", "Author", "ISBN", "Category"
         );
         searchTypeComboBox.setValue("Title");
+
+        categoryComboBox.getItems().setAll(ALL_CATEGORIES);
+        categoryComboBox.setValue(ALL_CATEGORIES);
 
         searchField.textProperty().addListener(
                 (observable, oldValue, newValue) -> refreshBooks()
@@ -90,6 +125,30 @@ public class BookController {
                 (observable, oldValue, newValue) -> refreshBooks()
         );
 
+        categoryComboBox.valueProperty().addListener(
+                (observable, oldValue, newValue) -> {
+                    if (!updatingCategories) {
+                        refreshBooks();
+                    }
+                }
+        );
+
+        DataChangePublisher.getInstance().subscribe(booksListener);
+
+        booksRoot.sceneProperty().addListener(
+                (observable, oldScene, newScene) -> {
+                    if (newScene == null) {
+                        DataChangePublisher.getInstance()
+                                .unsubscribe(booksListener);
+                    }
+                }
+        );
+
+        refreshBooks();
+    }
+
+    @FXML
+    private void handleSearch() {
         refreshBooks();
     }
 
@@ -124,13 +183,15 @@ public class BookController {
                             createPreviewButton("Delete", "danger-button");
 
                     private final Button borrowButton =
-                            createPreviewButton("Borrow", "primary-button");
+                            createPreviewButton("Borrow", "secondary-button");
 
-                    private final HBox actionButtons = new HBox(6);
+                    private final HBox actionButtons = new HBox(8);
 
                     {
                         actionButtons.setAlignment(Pos.CENTER_LEFT);
                         setAlignment(Pos.CENTER_LEFT);
+
+                        deleteButton.getStyleClass().add("outline-danger");
 
                         editButton.setDisable(false);
                         editButton.setOnAction(event -> {
@@ -220,6 +281,39 @@ public class BookController {
                 )
         );
 
+        titleColumn.setCellFactory(column -> new TableCell<Book, String>() {
+            @Override
+            protected void updateItem(String title, boolean empty) {
+                super.updateItem(title, empty);
+
+                if (empty || title == null) {
+                    setText(null);
+                    setGraphic(null);
+                    return;
+                }
+
+                String letter = title.isBlank()
+                        ? "?"
+                        : title.substring(0, 1).toUpperCase(Locale.ENGLISH);
+
+                Label letterLabel = new Label(letter);
+                letterLabel.getStyleClass().add("book-cover-letter");
+
+                StackPane cover = new StackPane(letterLabel);
+                cover.getStyleClass().addAll(
+                        "book-cover", "book-cover-" + (getIndex() % 5));
+
+                Label name = new Label(title);
+                name.getStyleClass().add("book-title-text");
+
+                HBox box = new HBox(12, cover, name);
+                box.setAlignment(Pos.CENTER_LEFT);
+
+                setText(null);
+                setGraphic(box);
+            }
+        });
+
         authorColumn.setCellValueFactory(
                 cellData -> new SimpleStringProperty(
                         cellData.getValue().getAuthor()
@@ -242,6 +336,37 @@ public class BookController {
                 cellData -> new SimpleIntegerProperty(
                         cellData.getValue().getAvailableCopies()
                 )
+        );
+
+        availableCopiesColumn.setCellFactory(
+                column -> new TableCell<Book, Number>() {
+                    {
+                        setAlignment(Pos.CENTER_LEFT);
+                    }
+
+                    @Override
+                    protected void updateItem(Number copies, boolean empty) {
+                        super.updateItem(copies, empty);
+
+                        if (empty || copies == null) {
+                            setText(null);
+                            setGraphic(null);
+                            return;
+                        }
+
+                        int count = copies.intValue();
+
+                        Label pill = new Label(String.valueOf(count));
+                        pill.getStyleClass().addAll(
+                                "copies-pill",
+                                count > 0
+                                        ? "copies-pill-ok"
+                                        : "copies-pill-zero");
+
+                        setText(null);
+                        setGraphic(pill);
+                    }
+                }
         );
     }
 
@@ -403,6 +528,35 @@ public class BookController {
         alert.showAndWait();
     }
 
+    private void updateCategories(List<Book> allBooks) {
+        List<String> items = new ArrayList<>();
+        items.add(ALL_CATEGORIES);
+
+        allBooks.stream()
+                .map(Book::getCategory)
+                .filter(category -> category != null && !category.isBlank())
+                .distinct()
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .forEach(items::add);
+
+        if (items.equals(categoryComboBox.getItems())) {
+            return;
+        }
+
+        String selected = categoryComboBox.getValue();
+
+        updatingCategories = true;
+        try {
+            categoryComboBox.getItems().setAll(items);
+            categoryComboBox.setValue(
+                    selected != null && items.contains(selected)
+                            ? selected
+                            : ALL_CATEGORIES);
+        } finally {
+            updatingCategories = false;
+        }
+    }
+
     private void refreshBooks() {
         String query = searchField.getText() == null
                 ? ""
@@ -413,18 +567,35 @@ public class BookController {
                 : searchTypeComboBox.getValue();
 
         try {
+            List<Book> allBooks = bookService.getAllBooks();
+            updateCategories(allBooks);
+
             List<Book> books = query.isBlank()
-                    ? bookService.getAllBooks()
+                    ? allBooks
                     : bookService.searchBooks(
                     selectedType.toLowerCase(Locale.ROOT), query);
 
+            String category = categoryComboBox.getValue();
+
+            if (category != null && !ALL_CATEGORIES.equals(category)) {
+                books = books.stream()
+                        .filter(book -> book.getCategory() != null
+                                && book.getCategory()
+                                .equalsIgnoreCase(category))
+                        .toList();
+            }
+
             booksTable.setItems(FXCollections.observableArrayList(books));
             booksTable.setPlaceholder(defaultPlaceholder);
+
+            resultCountLabel.setText("Showing " + books.size()
+                    + " of " + allBooks.size() + " books");
 
         } catch (RuntimeException exception) {
             exception.printStackTrace();
             booksTable.setItems(FXCollections.observableArrayList());
             booksTable.setPlaceholder(new Label("Unable to load books."));
+            resultCountLabel.setText("");
         }
     }
 }

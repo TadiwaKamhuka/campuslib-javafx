@@ -1,65 +1,66 @@
 package com.team.campuslib.controller;
 
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.util.List;
-import java.util.Objects;
-
-import javafx.geometry.Pos;
-
 import com.team.campuslib.dto.LoanRow;
-import com.team.campuslib.model.Role;
-
+import com.team.campuslib.model.Book;
 import com.team.campuslib.model.LoanStatus;
+import com.team.campuslib.model.Member;
+import com.team.campuslib.model.Role;
 import com.team.campuslib.model.User;
+import com.team.campuslib.observer.DataChangePublisher;
+import com.team.campuslib.observer.DataChangeType;
+import com.team.campuslib.observer.FxDataChangeListener;
+import com.team.campuslib.service.BookService;
 import com.team.campuslib.service.LoanService;
+import com.team.campuslib.service.MemberService;
 import com.team.campuslib.util.SessionManager;
 
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
-import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.TableCell;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableView;
-import javafx.scene.layout.VBox;
-
-
-
-
-
-import com.team.campuslib.model.Book;
-import com.team.campuslib.model.Member;
-import com.team.campuslib.service.BookService;
-import com.team.campuslib.service.MemberService;
-
 import javafx.event.ActionEvent;
+import javafx.fxml.FXML;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 
-
-
-
-
-
-
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Locale;
 
 public class LoanController {
 
     private static final DateTimeFormatter DATE_FORMAT =
-            DateTimeFormatter.ofPattern("MMM d, yyyy");
+            DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH);
+
+    private static final DateTimeFormatter CHIP_FORMAT =
+            DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy", Locale.ENGLISH);
 
     private final LoanService loanService = new LoanService();
 
     private final BookService bookService = new BookService();
     private final MemberService memberService = new MemberService();
+
+    private final FxDataChangeListener loansListener =
+            new FxDataChangeListener(DataChangeType.LOANS, this::loadLoans);
+
+    @FXML
+    private VBox loansRoot;
+
+    @FXML
+    private Label dateLabel;
 
     @FXML
     private Label pageTitle;
@@ -102,9 +103,48 @@ public class LoanController {
 
     @FXML
     private void initialize() {
+        dateLabel.setText(LocalDate.now().format(CHIP_FORMAT));
+
         bookTitleColumn.setCellValueFactory(
                 cellData -> new SimpleStringProperty(
                         cellData.getValue().getBookTitle()));
+
+        bookTitleColumn.setCellFactory(
+                column -> new TableCell<LoanRow, String>() {
+                    @Override
+                    protected void updateItem(String title, boolean empty) {
+                        super.updateItem(title, empty);
+
+                        if (empty || title == null) {
+                            setText(null);
+                            setGraphic(null);
+                            return;
+                        }
+
+                        String letter = title.isBlank()
+                                ? "?"
+                                : title.substring(0, 1)
+                                .toUpperCase(Locale.ENGLISH);
+
+                        Label letterLabel = new Label(letter);
+                        letterLabel.getStyleClass().add("loan-cover-letter");
+
+                        StackPane cover = new StackPane(letterLabel);
+                        cover.getStyleClass().addAll(
+                                "loan-cover",
+                                "loan-cover-"
+                                        + Math.floorMod(title.hashCode(), 5));
+
+                        Label name = new Label(title);
+                        name.getStyleClass().add("loan-book-title");
+
+                        HBox box = new HBox(12, cover, name);
+                        box.setAlignment(Pos.CENTER_LEFT);
+
+                        setText(null);
+                        setGraphic(box);
+                    }
+                });
 
         memberNameColumn.setCellValueFactory(
                 cellData -> new SimpleStringProperty(
@@ -120,76 +160,94 @@ public class LoanController {
 
         returnDateColumn.setCellValueFactory(
                 cellData -> new SimpleStringProperty(
-                        formatDate(cellData.getValue().getReturnDate())));
+                        formatDateOrDash(cellData.getValue().getReturnDate())));
 
         statusColumn.setCellValueFactory(
                 cellData -> new SimpleStringProperty(
                         cellData.getValue().getStatus().name()));
 
-        statusColumn.setCellFactory(column -> new TableCell<>() {
-            {
-                setStyle("-fx-alignment: CENTER_LEFT;");
-            }
+        statusColumn.setCellFactory(
+                column -> new TableCell<LoanRow, String>() {
+                    {
+                        setAlignment(Pos.CENTER_LEFT);
+                    }
 
-            @Override
-            protected void updateItem(String status, boolean empty) {
-                super.updateItem(status, empty);
+                    @Override
+                    protected void updateItem(String status, boolean empty) {
+                        super.updateItem(status, empty);
 
-                if (empty || status == null) {
-                    setText(null);
-                    setGraphic(null);
-                    return;
-                }
+                        if (empty || status == null) {
+                            setText(null);
+                            setGraphic(null);
+                            return;
+                        }
 
-                Label badge = new Label(status);
-                badge.getStyleClass().addAll("status-badge", statusClass(status));
+                        Label badge = new Label(status);
+                        badge.getStyleClass().addAll(
+                                "status-badge", statusClass(status));
 
-                setText(null);
-                setGraphic(badge);
-            }
-        });
-
-        actionsColumn.setCellFactory(column -> new TableCell<>() {
-            private final Button returnButton = new Button("Return");
-
-            {
-                setStyle("-fx-alignment: CENTER_LEFT;");
-                returnButton.getStyleClass().addAll(
-                        "primary-button", "table-action-button");
-                returnButton.setOnAction(event -> {
-                    LoanRow loan = getTableRow() == null
-                            ? null
-                            : getTableRow().getItem();
-
-                    if (loan != null) {
-                        handleReturn(loan);
+                        setText(null);
+                        setGraphic(badge);
                     }
                 });
 
-            }
+        actionsColumn.setCellFactory(
+                column -> new TableCell<LoanRow, Void>() {
+                    private final Button returnButton = new Button("Return");
 
-            @Override
-            protected void updateItem(Void item, boolean empty) {
-                super.updateItem(item, empty);
+                    {
+                        setAlignment(Pos.CENTER_LEFT);
 
-                if (empty || getTableRow() == null
-                        || getTableRow().getItem() == null) {
-                    setGraphic(null);
-                    return;
-                }
+                        Region icon = new Region();
+                        icon.getStyleClass().add("return-icon");
+                        returnButton.setGraphic(icon);
 
-                LoanRow loan = getTableRow().getItem();
+                        returnButton.getStyleClass().addAll(
+                                "primary-button", "table-action-button");
+                        returnButton.setOnAction(event -> {
+                            LoanRow loan = getTableRow() == null
+                                    ? null
+                                    : getTableRow().getItem();
 
-                boolean canReturn =
-                        SessionManager.getInstance().getCurrentUser()
-                                .getRole() == Role.ADMIN
-                                && loan.getStatus() != LoanStatus.RETURNED;
+                            if (loan != null) {
+                                handleReturn(loan);
+                            }
+                        });
+                    }
 
-                returnButton.setVisible(canReturn);
-                returnButton.setManaged(canReturn);
-                setGraphic(canReturn ? returnButton : null);
-            }
-        });
+                    @Override
+                    protected void updateItem(Void item, boolean empty) {
+                        super.updateItem(item, empty);
+
+                        if (empty || getTableRow() == null
+                                || getTableRow().getItem() == null) {
+                            setGraphic(null);
+                            return;
+                        }
+
+                        LoanRow loan = getTableRow().getItem();
+
+                        boolean canReturn =
+                                SessionManager.getInstance().isAdmin()
+                                        && loan.getStatus()
+                                        != LoanStatus.RETURNED;
+
+                        returnButton.setVisible(canReturn);
+                        returnButton.setManaged(canReturn);
+                        setGraphic(canReturn ? returnButton : null);
+                    }
+                });
+
+        DataChangePublisher.getInstance().subscribe(loansListener);
+
+        loansRoot.sceneProperty().addListener(
+                (observable, oldScene, newScene) -> {
+                    if (newScene == null) {
+                        DataChangePublisher.getInstance()
+                                .unsubscribe(loansListener);
+                    }
+                });
+
         loadLoans();
     }
 
@@ -224,7 +282,7 @@ public class LoanController {
                     ? "All loans in the CampusLib library."
                     : "Your loans in the CampusLib library.");
 
-        }  catch (RuntimeException exception) {
+        } catch (RuntimeException exception) {
             exception.printStackTrace();
 
             loansTable.setItems(FXCollections.observableArrayList());
@@ -252,6 +310,7 @@ public class LoanController {
                 new ComboBox<>(FXCollections.observableArrayList(books));
         bookBox.setPromptText("Select a book");
         bookBox.setMaxWidth(Double.MAX_VALUE);
+        bookBox.getStyleClass().add("dialog-combo");
         bookBox.setConverter(new StringConverter<>() {
             @Override
             public String toString(Book book) {
@@ -268,6 +327,7 @@ public class LoanController {
                 new ComboBox<>(FXCollections.observableArrayList(members));
         memberBox.setPromptText("Select a member");
         memberBox.setMaxWidth(Double.MAX_VALUE);
+        memberBox.getStyleClass().add("dialog-combo");
         memberBox.setConverter(new StringConverter<>() {
             @Override
             public String toString(Member member) {
@@ -280,15 +340,22 @@ public class LoanController {
             }
         });
 
+        Label bookLabel = new Label("Book");
+        bookLabel.getStyleClass().add("form-label");
+
+        Label memberLabel = new Label("Member");
+        memberLabel.getStyleClass().add("form-label");
+
         Label dialogError = new Label();
-        dialogError.setStyle("-fx-text-fill: #dc2626;");
+        dialogError.getStyleClass().add("error-label");
         dialogError.setWrapText(true);
 
         VBox content = new VBox(10,
-                new Label("Book"), bookBox,
-                new Label("Member"), memberBox,
+                bookLabel, bookBox,
+                memberLabel, memberBox,
                 dialogError);
         content.setPadding(new Insets(10));
+        content.setPrefWidth(380);
 
         ButtonType borrowType =
                 new ButtonType("Borrow", ButtonBar.ButtonData.OK_DONE);
@@ -300,9 +367,12 @@ public class LoanController {
         dialog.getDialogPane().setContent(content);
         dialog.getDialogPane().getButtonTypes()
                 .addAll(borrowType, ButtonType.CANCEL);
+        dialog.getDialogPane().getStylesheets()
+                .addAll(loansTable.getScene().getStylesheets());
 
         Button borrowButton = (Button) dialog.getDialogPane()
                 .lookupButton(borrowType);
+        borrowButton.getStyleClass().add("primary-button");
 
         borrowButton.addEventFilter(ActionEvent.ACTION, event -> {
             Book book = bookBox.getValue();
@@ -336,7 +406,7 @@ public class LoanController {
             loanService.returnBook(loan.getId());
             loadLoans();
 
-        }  catch (RuntimeException exception)  {
+        } catch (RuntimeException exception) {
             exception.printStackTrace();
 
             infoLabel.setText(
@@ -348,6 +418,10 @@ public class LoanController {
         return date == null ? "" : date.format(DATE_FORMAT);
     }
 
+    private String formatDateOrDash(LocalDate date) {
+        return date == null ? "\u2014" : date.format(DATE_FORMAT);
+    }
+
     private String statusClass(String status) {
         return switch (status) {
             case "ACTIVE" -> "status-badge-active";
@@ -355,7 +429,4 @@ public class LoanController {
             default -> "status-badge-returned";
         };
     }
-
-
-
 }

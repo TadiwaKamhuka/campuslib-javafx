@@ -552,6 +552,96 @@
 
 
 
+/* ===== Books v2 (works with style.css and modern-style.css) ===== */
+
+.books-date-chip {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #E6ECF5;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-padding: 8 14;
+    -fx-font-size: 13px;
+    -fx-text-fill: #475569;
+}
+
+.books-card { -fx-padding: 22; -fx-spacing: 16; }
+.books-toolbar { -fx-spacing: 12; }
+
+.books-toolbar .combo-box {
+    -fx-background-color: #FFFFFF;
+    -fx-background-insets: 0;
+    -fx-background-radius: 10;
+    -fx-border-color: #D8E0EC;
+    -fx-border-radius: 10;
+    -fx-pref-height: 46;
+    -fx-min-height: 46;
+}
+.books-toolbar .combo-box:focused { -fx-border-color: #2563EB; }
+.books-toolbar .combo-box .arrow-button { -fx-background-color: transparent; }
+.books-toolbar .combo-box .list-cell {
+    -fx-background-color: transparent;
+    -fx-padding: 0 0 0 10;
+    -fx-text-fill: #0F172A;
+}
+
+.btn-icon { -fx-fill: #FFFFFF; }
+
+.books-page .table-view { -fx-fixed-cell-size: 64; }
+
+.books-page .table-view .table-row-cell:filled:hover { -fx-background-color: #F7FAFF; }
+.books-page .table-view .table-row-cell:filled:selected,
+.books-page .table-view:focused .table-row-cell:filled:selected { -fx-background-color: #EAF2FF; }
+.books-page .table-view .table-row-cell:filled:selected .table-cell,
+.books-page .table-view:focused .table-row-cell:filled:selected .table-cell {
+    -fx-background-color: transparent;
+    -fx-table-cell-border-color: transparent;
+    -fx-text-fill: #0F172A;
+}
+
+.book-cover {
+    -fx-min-width: 40;
+    -fx-pref-width: 40;
+    -fx-max-width: 40;
+    -fx-min-height: 50;
+    -fx-pref-height: 50;
+    -fx-max-height: 50;
+    -fx-background-radius: 8;
+}
+.book-cover-letter { -fx-text-fill: #FFFFFF; -fx-font-size: 18px; -fx-font-weight: bold; }
+.book-cover-0 { -fx-background-color: linear-gradient(to bottom right, #2563EB, #1E3A8A); }
+.book-cover-1 { -fx-background-color: linear-gradient(to bottom right, #FB923C, #E11D48); }
+.book-cover-2 { -fx-background-color: linear-gradient(to bottom right, #10B981, #0F766E); }
+.book-cover-3 { -fx-background-color: linear-gradient(to bottom right, #A855F7, #4338CA); }
+.book-cover-4 { -fx-background-color: linear-gradient(to bottom right, #06B6D4, #1D4ED8); }
+
+.book-title-text { -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #0F172A; }
+
+.copies-pill {
+    -fx-padding: 3 12 3 12;
+    -fx-background-radius: 12;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+.copies-pill-ok   { -fx-background-color: #DCFCE7; -fx-text-fill: #15803D; }
+.copies-pill-zero { -fx-background-color: #E5E7EB; -fx-text-fill: #374151; }
+
+.danger-button.outline-danger {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #DC2626;
+    -fx-border-color: #FCA5A5;
+}
+.danger-button.outline-danger:hover {
+    -fx-background-color: #FEF2F2;
+    -fx-border-color: #DC2626;
+}
+
+.books-footer { -fx-font-size: 13px; -fx-text-fill: #64748B; }
+
+
+
+
+
+
 
 
 
