@@ -21,4 +21,9 @@ This script defines the required step-by-step flow for demonstrating the CampusL
 13. **Admin Login:** Log back in as Administrator.
 14. **Process Return:** Navigate to Loans and process the return of the borrowed book.
 15. **Verify Return:** Confirm that available copies for the book increased back by 1.
-16. **Updated Dashboard:** Return to the Dashboard to display updated stats and recent activity logs.
+16. **Updated Dashboard:** Return to the Dashboard to display updated stats and recent activity logs.  
+## End-to-End Demo Walkthrough  
+- Sign up with an available linked member ID via SignUpView, then sign in through LoginView.  
+- Confirm deactivated student member accounts are blocked from logging in.  
+- Check MemberView, BookTableController, and live UI updates across views.  
+- Test loan rules from docs/loan-rules.md (14-day period, max 5 active loans, no duplicate active book loan, active member required, copy restoration on return). 
