@@ -37,3 +37,5 @@ The application strictly separates concerns into three layers:
 - **Controllers Added/Updated:** BookTableController, MemberController, SignUpController, and LoginController wired to LoginView.fxml, MemberView.fxml, and SignUpView.fxml.  
 - **Auth and Member Updates:** AuthService blocks logins for deactivated student members and provides getMemberIdsWithAccounts for linked-member selection; MemberService.addMember returns the saved Member.  
 - **Data and Checks:** Added DatabaseManager, ExtraChecks, and updated LoanService, BookRepository, UserRepository, and Transactions. 
+  
+- **Design Patterns and Data Access:** Uses layered MVC with Singleton, Factory, Strategy, and Observer patterns backed by Hibernate 6.6.15.Final over SQLite JDBC 3.49.1.0. 
