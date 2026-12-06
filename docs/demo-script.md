@@ -21,4 +21,5 @@ This script defines the required step-by-step flow for demonstrating the CampusL
 13. **Admin Login:** Log back in as Administrator.
 14. **Process Return:** Navigate to Loans and process the return of the borrowed book.
 15. **Verify Return:** Confirm that available copies for the book increased back by 1.
-16. **Updated Dashboard:** Return to the Dashboard to display updated stats and recent activity logs.
+16. **Updated Dashboard:** Return to the Dashboard to display updated stats and recent activity logs.  
+- **Account Lifecycle Check:** Demonstrate student sign-up pending approval, admin activation/deactivation, and member deletion/anonymization behavior. 
