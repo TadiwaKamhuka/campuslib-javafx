@@ -4,7 +4,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Objects;
 
-import com.team.campuslib.model.User;
+
+import javafx.scene.control.Alert;
+import java.util.Locale;
+
 import com.team.campuslib.service.AuthService;
 
 import javafx.fxml.FXML;
@@ -202,11 +205,8 @@ public class SignUpController {
             return;
         }
 
-        User user;
-
         try {
-            user = authService.signUp(
-                    fullName, email, phone, username, password);
+            authService.signUp(fullName, email, phone, username, password);
         } catch (IllegalArgumentException | IllegalStateException exception) {
             passwordField.clear();
             showError(exception.getMessage());
@@ -217,30 +217,22 @@ public class SignUpController {
             return;
         }
 
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.initOwner(usernameField.getScene().getWindow());
+        alert.setTitle("Account created");
+        alert.setHeaderText("Your account is awaiting approval");
+        alert.setContentText("An administrator must approve your account "
+                + "before you can sign in. Your username is \""
+                + username.toLowerCase(Locale.ROOT) + "\".");
+        alert.getDialogPane().getStylesheets()
+                .addAll(usernameField.getScene().getStylesheets());
+        alert.showAndWait();
+
         try {
-            user = authService.login(username, password);
-
-            FXMLLoader loader = new FXMLLoader(
-                    Objects.requireNonNull(
-                            getClass().getResource(
-                                    "/com/team/campuslib/view/MainView.fxml"),
-                            "MainView.fxml not found"
-                    )
-            );
-
-            Parent mainRoot = loader.load();
-
-            MainController controller = loader.getController();
-            controller.configureDemoUser(
-                    user.getUsername(), user.getRole().name());
-
-            Scene scene = usernameField.getScene();
-            scene.setRoot(mainRoot);
-
+            handleBackToLogin();
         } catch (IOException | RuntimeException exception) {
             exception.printStackTrace();
-            authService.logout();
-            showError("Account created, but unable to open CampusLib.");
+            showError("Account created. Please return to the login page.");
         }
     }
 
