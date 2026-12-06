@@ -12,6 +12,8 @@ import com.team.campuslib.util.Transactions;
 
 public class AuditChecks {
 
+    private static long startId;
+
     private static void check(String name, boolean condition) {
         if (!condition) {
             throw new AssertionError("FAIL: " + name);
@@ -38,8 +40,8 @@ public class AuditChecks {
     }
 
     private static long byTarget(String action, Object targetId) {
-        return count("SELECT COUNT(*) FROM audit_log WHERE action = ?1 AND target_id = ?2",
-                action, String.valueOf(targetId));
+        return count("SELECT COUNT(*) FROM audit_log WHERE action = ?1 AND target_id = ?2 AND id > ?3",
+                action, String.valueOf(targetId), startId);
     }
 
     private static User load(String username) {
@@ -49,6 +51,7 @@ public class AuditChecks {
 
     public static void main(String[] args) {
         SeedDataInitializer.seedIfEmpty();
+        startId = count("SELECT COALESCE(MAX(id), 0) FROM audit_log");
 
         AuthService auth = new AuthService();
         MemberService members = new MemberService();

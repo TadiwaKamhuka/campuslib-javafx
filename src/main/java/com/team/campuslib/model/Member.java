@@ -91,6 +91,9 @@ public class Member {
     @Column(name = "deleted", columnDefinition = "boolean default 0 not null")
     private boolean deleted = false;
 
+    @Column(name = "deactivated_at", length = 40)
+    private String deactivatedAt;
+
     @Column(name = "deleted_at")
     private java.time.LocalDateTime deletedAt;
 
@@ -108,5 +111,19 @@ public class Member {
 
     public void setDeletedAt(java.time.LocalDateTime deletedAt) {
         this.deletedAt = deletedAt;
+    }
+
+    public void markDeactivated() {
+        this.deactivatedAt = java.time.LocalDateTime.now().format(
+                java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"));
+    }
+
+    public void clearDeactivated() {
+        this.deactivatedAt = null;
+    }
+
+    // Signed up but never approved: inactive, never deactivated by an admin.
+    public boolean isPending() {
+        return !active && !deleted && deactivatedAt == null;
     }
 }

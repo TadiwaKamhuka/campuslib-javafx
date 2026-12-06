@@ -231,6 +231,8 @@ public class ExtraChecks {
             check("no member created for short password",
                     !memberEmailExists("shortpw" + tag + "@campuslib.test"));
 
+            auth.login("admin", "admin123");
+            members.activateMember(signedUpStudent.getMemberId());
             auth.logout();
             check("signed-up student can log in",
                     auth.login(signupUsername, "secret123").getRole() == Role.STUDENT);

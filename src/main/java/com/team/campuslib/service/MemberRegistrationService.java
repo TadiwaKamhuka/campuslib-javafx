@@ -39,7 +39,7 @@ public class MemberRegistrationService {
 
     private RegisteredMember registerMemberInternal(NewMemberRequest req) {
         SessionManager.getInstance().requireAdmin();
-        return create(req);
+        return create(req, true);
     }
 
     public RegisteredMember signUp(NewMemberRequest req) {
@@ -53,14 +53,14 @@ public class MemberRegistrationService {
             throw new IllegalStateException(
                     "Log out before creating a new account.");
         }
-        return create(req);
+        return create(req, false);
     }
 
-    private RegisteredMember create(NewMemberRequest req) {
+    private RegisteredMember create(NewMemberRequest req, boolean active) {
         final int maxAttempts = 8;
         for (int attempt = 1; ; attempt++) {
             try {
-                return createOnce(req);
+                return createOnce(req, active);
             } catch (RuntimeException e) {
                 if (!isLockError(e)) {
                     throw e;
@@ -94,7 +94,7 @@ public class MemberRegistrationService {
         return false;
     }
 
-    private RegisteredMember createOnce(NewMemberRequest req) {
+    private RegisteredMember createOnce(NewMemberRequest req, boolean active) {
 
         if (req == null) {
             throw new ValidationException("Registration data is required.");
@@ -147,7 +147,7 @@ public class MemberRegistrationService {
                 }
 
                 member.setRegistrationDate(LocalDate.now());
-                member.setActive(true);
+                member.setActive(active);
                 members.save(member);
                 Runnable hook = afterMemberInsertHook;
                 if (hook != null) {
@@ -156,6 +156,7 @@ public class MemberRegistrationService {
 
                 User user = new User(username, hash, Role.STUDENT);
                 user.setMemberId(member.getId());
+               user.setActive(active);
                 users.save(user);
 
                 return new RegisteredMember(member, user);

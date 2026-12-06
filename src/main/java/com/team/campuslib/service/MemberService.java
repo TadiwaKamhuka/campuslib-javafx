@@ -166,6 +166,11 @@ public class MemberService {
                             "Member not found with ID: " + id));
 
             member.setActive(active);
+            if (active) {
+                member.clearDeactivated();
+            } else {
+                member.markDeactivated();
+            }
             RepositoryFactory.createUserRepository(em)
                     .findByMemberId(id)
                     .ifPresent(u -> u.setActive(active));

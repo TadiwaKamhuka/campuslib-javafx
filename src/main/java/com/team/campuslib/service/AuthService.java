@@ -57,7 +57,7 @@ public class AuthService {
         if (!user.isActive()) {
             throw new IllegalArgumentException(
                     user.getRole() == Role.STUDENT
-                            ? "This member account is deactivated. Please contact an administrator."
+                            ? inactiveStudentMessage(user)
                             : "Invalid username or password.");
         }
 
@@ -69,7 +69,7 @@ public class AuthService {
 
             if (member == null || !member.isActive()) {
                 throw new IllegalArgumentException(
-                        "This member account is deactivated. Please contact an administrator.");
+                        inactiveStudentMessage(user));
             }
         }
 
@@ -180,6 +180,15 @@ public class AuthService {
             sb.append(alphabet.charAt(random.nextInt(alphabet.length())));
         }
         return sb.toString();
+    }
+
+    private String inactiveStudentMessage(User user) {
+        Long memberId = user.getMemberId();
+        Member member = memberId == null ? null : Transactions.read(em ->
+                RepositoryFactory.createMemberRepository(em).findById(memberId).orElse(null));
+        return member != null && member.isPending()
+                ? "Your account is awaiting approval by an administrator."
+                : "This member account is deactivated. Please contact an administrator.";
     }
 
     public void logout() {
