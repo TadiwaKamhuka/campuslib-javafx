@@ -42,3 +42,5 @@ The application uses the default JavaFX system font.
   * **Secondary Action:** White button with gray border
   * **Destructive Action:** Red filled button (`#DC2626`)  
 - **Visual Constraints:** Keep JavaFX FXML/CSS styling clean without dark mode, gradients, heavy shadows, custom fonts, or extra icon/UI libraries. 
+  
+- **State Synchronization:** Views update through observer-based refresh hooks after database mutations so tables and counters stay current. 
