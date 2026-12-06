@@ -109,6 +109,75 @@ public class AuthService {
         });
     }
 
+    public void changePassword(Long userId, String oldPassword, String newPassword) {
+        User current = SessionManager.getInstance().getCurrentUser();
+        if (current == null || userId == null || !userId.equals(current.getId())) {
+            throw new IllegalStateException(
+                    "Access denied: you can only change your own password.");
+        }
+        if (oldPassword == null || newPassword == null) {
+            throw new IllegalArgumentException("Current and new passwords are required.");
+        }
+        if (newPassword.length() < MemberRegistrationService.MIN_PASSWORD_LENGTH) {
+            throw new IllegalArgumentException(
+                    "Password must be at least "
+                    + MemberRegistrationService.MIN_PASSWORD_LENGTH + " characters.");
+        }
+        if (newPassword.equals(oldPassword)) {
+            throw new IllegalArgumentException(
+                    "The new password must be different from the current one.");
+        }
+
+        String newHash = BCrypt.hashpw(newPassword, BCrypt.gensalt());
+
+        Transactions.write(em -> {
+            User u = em.find(User.class, userId);
+            if (u == null || !BCrypt.checkpw(oldPassword, u.getPasswordHash())) {
+                throw new IllegalArgumentException("Current password is incorrect.");
+            }
+            u.setPasswordHash(newHash);
+            u.setMustChangePassword(false);
+            return null;
+        });
+
+        current.setPasswordHash(newHash);
+        current.setMustChangePassword(false);
+    }
+
+    public String resetPassword(Long memberId) {
+        SessionManager.getInstance().requireAdmin();
+        if (memberId == null) {
+            throw new IllegalArgumentException("Member is required.");
+        }
+
+        String temporary = generateTemporaryPassword();
+        String hash = BCrypt.hashpw(temporary, BCrypt.gensalt());
+
+        Transactions.write(em -> {
+            User u = RepositoryFactory.createUserRepository(em)
+                    .findByMemberId(memberId)
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "This member has no login."));
+            u.setPasswordHash(hash);
+            u.setMustChangePassword(true);
+            u.setFailedAttempts(0);
+            u.setLockedUntil(null);
+            return null;
+        });
+
+        return temporary;
+    }
+
+    private static String generateTemporaryPassword() {
+        String alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+        java.security.SecureRandom random = new java.security.SecureRandom();
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < 12; i++) {
+            sb.append(alphabet.charAt(random.nextInt(alphabet.length())));
+        }
+        return sb.toString();
+    }
+
     public void logout() {
         SessionManager.getInstance().logout();
     }
