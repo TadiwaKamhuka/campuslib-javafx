@@ -928,3 +928,9 @@
 .pager-button:disabled { -fx-opacity: 1; -fx-text-fill: #B6C2D6; -fx-background-color: transparent; }
 .pager-button-selected,
 .pager-button-selected:hover { -fx-background-color: #1D4ED8; -fx-text-fill: #FFFFFF; -fx-font-size: 14px; }
+
+
+.member-status-pending {
+    -fx-background-color: #fef3c7;
+    -fx-text-fill: #b45309;
+}
