@@ -159,6 +159,9 @@ public class MemberService {
                             "Member not found with ID: " + id));
 
             member.setActive(active);
+            RepositoryFactory.createUserRepository(em)
+                    .findByMemberId(id)
+                    .ifPresent(u -> u.setActive(active));
             return null;
         });
 

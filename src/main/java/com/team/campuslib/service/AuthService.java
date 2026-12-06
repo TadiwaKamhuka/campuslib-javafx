@@ -32,9 +32,15 @@ public class AuthService {
                         .orElse(null));
 
         if (user == null
-                || !user.isActive()
                 || !BCrypt.checkpw(password, user.getPasswordHash())) {
             throw new IllegalArgumentException("Invalid username or password.");
+        }
+
+        if (!user.isActive()) {
+            throw new IllegalArgumentException(
+                    user.getRole() == Role.STUDENT
+                            ? "This member account is deactivated. Please contact an administrator."
+                            : "Invalid username or password.");
         }
 
         if (user.getRole() == Role.STUDENT && user.getMemberId() != null) {
