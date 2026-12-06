@@ -10,6 +10,9 @@ import jakarta.persistence.Index;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+
 @Entity
 @Table(name = "users", indexes = {
         @Index(name = "ux_users_member_id", columnList = "member_id", unique = true)
@@ -33,6 +36,26 @@ public class User {
     @Column(nullable = false)
     private boolean active = true;
 
+    private static final DateTimeFormatter TS =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss");
+
+    @Column(name = "must_change_password", nullable = false,
+            columnDefinition = "integer not null default 0")
+    private boolean mustChangePassword = false;
+
+    @Column(name = "failed_attempts", nullable = false,
+            columnDefinition = "integer not null default 0")
+    private int failedAttempts = 0;
+
+    @Column(name = "locked_until", length = 40)
+    private String lockedUntil;
+
+    @Column(name = "last_login_at", length = 40)
+    private String lastLoginAt;
+
+    @Column(name = "created_at", length = 40)
+    private String createdAt;
+
     public User() {
     }
 
@@ -41,6 +64,7 @@ public class User {
         this.passwordHash = passwordHash;
         this.role = role;
         this.active = true;
+        this.createdAt = LocalDateTime.now().format(TS);
     }
 
     public Long getId() {
@@ -88,5 +112,46 @@ public class User {
 
     public void setMemberId(Long memberId) {
         this.memberId = memberId;
+    }
+
+    public boolean isMustChangePassword() {
+        return mustChangePassword;
+    }
+
+    public void setMustChangePassword(boolean mustChangePassword) {
+        this.mustChangePassword = mustChangePassword;
+    }
+
+    public int getFailedAttempts() {
+        return failedAttempts;
+    }
+
+    public void setFailedAttempts(int failedAttempts) {
+        this.failedAttempts = failedAttempts;
+    }
+
+    public LocalDateTime getLockedUntil() {
+        return lockedUntil == null ? null : LocalDateTime.parse(lockedUntil);
+    }
+
+    public void setLockedUntil(LocalDateTime time) {
+        this.lockedUntil = time == null ? null : time.format(TS);
+    }
+
+    public boolean isLocked(LocalDateTime now) {
+        LocalDateTime until = getLockedUntil();
+        return until != null && until.isAfter(now);
+    }
+
+    public LocalDateTime getLastLoginAt() {
+        return lastLoginAt == null ? null : LocalDateTime.parse(lastLoginAt);
+    }
+
+    public void setLastLoginAt(LocalDateTime time) {
+        this.lastLoginAt = time == null ? null : time.format(TS);
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt == null ? null : LocalDateTime.parse(createdAt);
     }
 }
