@@ -23,3 +23,5 @@ This script defines the required step-by-step flow for demonstrating the CampusL
 15. **Verify Return:** Confirm that available copies for the book increased back by 1.
 16. **Updated Dashboard:** Return to the Dashboard to display updated stats and recent activity logs.  
 - **Account Lifecycle Check:** Demonstrate student sign-up pending approval, admin activation/deactivation, and member deletion/anonymization behavior. 
+  
+- **Catalog and Borrowing Check:** Walk through book search/filtering, student self-borrowing within the 5-loan limit, and admin return processing. 
