@@ -299,7 +299,9 @@ public class LoanController {
 
         try {
             books = bookService.getAllBooks();
-            members = memberService.getAllMembers();
+            members = memberService.getAllMembers().stream()
+                    .filter(Member::isActive)
+                    .toList();
         } catch (RuntimeException exception) {
             exception.printStackTrace();
             infoLabel.setText("Unable to load books and members.");
@@ -404,6 +406,10 @@ public class LoanController {
     private void handleReturn(LoanRow loan) {
         try {
             loanService.returnBook(loan.getId());
+            loadLoans();
+
+        } catch (IllegalArgumentException | IllegalStateException exception) {
+            infoLabel.setText(exception.getMessage());
             loadLoans();
 
         } catch (RuntimeException exception) {

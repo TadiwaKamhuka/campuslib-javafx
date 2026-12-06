@@ -5,6 +5,12 @@ import java.util.List;
 import java.util.Objects;
 import com.team.campuslib.service.AuthService;
 
+import javafx.scene.Cursor;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ContextMenu;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.Tooltip;
+
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -61,6 +67,10 @@ public class MainController {
             throw new IllegalArgumentException("Unsupported demo role");
         }
 
+
+
+
+
         // TODO: Replace temporary demo identity with the approved
         // current-user contract after backend integration.
         demoUsername = username;
@@ -73,6 +83,8 @@ public class MainController {
         userRoleLabel.setText(isAdmin ? "Administrator" : "Student");
         userInitialsLabel.setText(initials(demoUsername));
 
+        installAccountMenu(userNameLabel, userRoleLabel, userInitialsLabel);
+
         membersButton.setVisible(isAdmin);
         membersButton.setManaged(isAdmin);
 
@@ -84,6 +96,44 @@ public class MainController {
 
 
 
+    }
+
+
+    private void installAccountMenu(Label... triggers) {
+        MenuItem changePassword = new MenuItem("Change password");
+
+        changePassword.setOnAction(event -> {
+            User current = SessionManager.getInstance().getCurrentUser();
+
+            if (current == null) {
+                return;
+            }
+
+            boolean changed = ChangePasswordDialog.show(
+                    contentArea.getScene().getWindow(),
+                    contentArea.getScene().getStylesheets(),
+                    authService, current, null, false);
+
+            if (changed) {
+                Alert alert = new Alert(Alert.AlertType.INFORMATION,
+                        "Your password was changed.");
+                alert.initOwner(contentArea.getScene().getWindow());
+                alert.setHeaderText("Password updated");
+                alert.getDialogPane().getStylesheets()
+                        .addAll(contentArea.getScene().getStylesheets());
+                alert.showAndWait();
+            }
+        });
+
+        ContextMenu menu = new ContextMenu(changePassword);
+        Tooltip hint = new Tooltip("Account options");
+
+        for (Label trigger : triggers) {
+            trigger.setCursor(Cursor.HAND);
+            Tooltip.install(trigger, hint);
+            trigger.setOnMouseClicked(event ->
+                    menu.show(trigger, event.getScreenX(), event.getScreenY()));
+        }
     }
 
 

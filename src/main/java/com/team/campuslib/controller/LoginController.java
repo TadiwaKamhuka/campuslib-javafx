@@ -233,6 +233,22 @@ public class LoginController {
             return;
         }
 
+
+        if (user.isMustChangePassword()) {
+            boolean changed = ChangePasswordDialog.show(
+                    usernameField.getScene().getWindow(),
+                    usernameField.getScene().getStylesheets(),
+                    authService, user, password, true);
+
+            if (!changed) {
+                authService.logout();
+                passwordField.clear();
+                showError("Set a new password to continue.");
+                return;
+            }
+        }
+
+
         try {
             FXMLLoader loader = new FXMLLoader(
                     Objects.requireNonNull(
