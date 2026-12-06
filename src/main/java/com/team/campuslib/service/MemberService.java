@@ -129,20 +129,20 @@ public class MemberService {
                                 + "Deactivate the member instead.");
             }
 
+            var users = RepositoryFactory.createUserRepository(em);
+            users.findByMemberId(id).ifPresent(users::delete);
+
             if (repository.countLoans(id) > 0) {
-                throw new IllegalStateException(
-                        "This member has loan history and cannot be deleted. "
-                                + "Deactivate the member instead.");
+                Member member = repository.findById(id).orElseThrow();
+                member.setFullName("Deleted member #" + id);
+                member.setEmail("deleted-" + id + "@deleted.invalid");
+                member.setPhone(null);
+                member.setActive(false);
+                member.setDeleted(true);
+                member.setDeletedAt(java.time.LocalDateTime.now());
+            } else {
+                repository.deleteById(id);
             }
-
-            if (RepositoryFactory.createUserRepository(em)
-                    .existsByMemberId(id)) {
-                throw new IllegalStateException(
-                        "This member is linked to a user account and cannot be deleted. "
-                                + "Deactivate the member instead.");
-            }
-
-            repository.deleteById(id);
             return null;
         });
 

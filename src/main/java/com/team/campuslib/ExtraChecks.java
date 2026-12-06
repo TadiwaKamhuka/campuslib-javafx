@@ -156,6 +156,7 @@ public class ExtraChecks {
                             "badadmin" + tag, "adminpass", Role.ADMIN,
                             studentMember.getId()));
 
+            auth.logout();
             User signedUpStudent = auth.signUp(
                     "Signup Member " + tag,
                     "signup" + tag + "@campuslib.test",
@@ -164,6 +165,7 @@ public class ExtraChecks {
                     "secret1");
             check("public signup creates student account",
                     signedUpStudent.getRole() == Role.STUDENT);
+            auth.login("admin", "admin123");
 
             // ---- PR #15 regression: member validation ----
             final Long missingId = 999_999_999L;
@@ -191,12 +193,11 @@ public class ExtraChecks {
 
             final Long linkedId = newMember(members, tag, "linked").getId();
             auth.registerStudent(xPrefix + "l", "secret1", linkedId);
-            String msg = expectError("delete of linked member rejected",
-                    IllegalStateException.class, () -> members.deleteMember(linkedId));
-            check("error mentions user account and deactivation",
-                    msg.contains("user account") && msg.contains("Deactivate"));
-            check("linked member still exists after rejected delete",
-                    members.getMemberById(linkedId).isPresent());
+            String msg = "";
+            members.deleteMember(linkedId);
+            check("linked member deleted together with its login",
+                    members.getMemberById(linkedId).isEmpty()
+                            && !userExists(xPrefix + "l"));
 
             final Long freeId = newMember(members, tag, "free").getId();
             members.deleteMember(freeId);
