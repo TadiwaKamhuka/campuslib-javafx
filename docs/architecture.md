@@ -39,3 +39,5 @@ The application strictly separates concerns into three layers:
 - **Data and Checks:** Added DatabaseManager, ExtraChecks, and updated LoanService, BookRepository, UserRepository, and Transactions. 
   
 - **Design Patterns and Data Access:** Uses layered MVC with Singleton, Factory, Strategy, and Observer patterns backed by Hibernate 6.6.15.Final over SQLite JDBC 3.49.1.0. 
+  
+- **Application Entrypoint:** Launched via com.team.campuslib.App using FXML views, CSS stylesheets, and persistence.xml configuration under src/main/resources. 
