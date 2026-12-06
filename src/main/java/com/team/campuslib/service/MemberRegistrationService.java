@@ -26,10 +26,22 @@ import java.util.Locale;
 public class MemberRegistrationService {
 
     public static final int MIN_USERNAME_LENGTH = 3;
-    public static final int MIN_PASSWORD_LENGTH = 8;
+    public static final int MIN_PASSWORD_LENGTH = 6;
 
     public RegisteredMember registerMember(NewMemberRequest req) {
         SessionManager.getInstance().requireAdmin();
+        return create(req);
+    }
+
+    public RegisteredMember signUp(NewMemberRequest req) {
+        if (SessionManager.getInstance().getCurrentUser() != null) {
+            throw new IllegalStateException(
+                    "Log out before creating a new account.");
+        }
+        return create(req);
+    }
+
+    private RegisteredMember create(NewMemberRequest req) {
 
         if (req == null) {
             throw new ValidationException("Registration data is required.");

@@ -1,5 +1,8 @@
 package com.team.campuslib.service;
 
+import com.team.campuslib.dto.NewMemberRequest;
+import com.team.campuslib.exception.ConflictException;
+import com.team.campuslib.exception.ValidationException;
 import com.team.campuslib.model.Role;
 import com.team.campuslib.model.User;
 import com.team.campuslib.repository.RepositoryFactory;
@@ -203,75 +206,13 @@ public class AuthService {
             String username,
             String password
     ) {
-        if (SessionManager.getInstance().getCurrentUser() != null) {
-            throw new IllegalStateException(
-                    "Log out before creating a new account.");
+        try {
+            return new MemberRegistrationService()
+                    .signUp(new NewMemberRequest(
+                            fullName, email, phone, username, password))
+                    .user();
+        } catch (ValidationException | ConflictException e) {
+            throw new IllegalArgumentException(e.getMessage(), e);
         }
-
-        Member member = new Member(fullName, email, phone);
-
-        if (member.getFullName() != null) {
-            member.setFullName(member.getFullName().trim());
-        }
-
-        if (member.getEmail() != null) {
-            member.setEmail(member.getEmail().trim().toLowerCase(Locale.ROOT));
-        }
-
-        if (member.getPhone() != null && member.getPhone().isBlank()) {
-            member.setPhone(null);
-        } else if (member.getPhone() != null) {
-            member.setPhone(member.getPhone().trim());
-        }
-
-        String error = ValidationHelper.validateMember(member);
-        if (error != null) {
-            throw new IllegalArgumentException(error);
-        }
-
-        String name = username == null ? "" : username.trim().toLowerCase(Locale.ROOT);
-
-        if (name.length() < 3) {
-            throw new IllegalArgumentException(
-                    "Username must be at least 3 characters.");
-        }
-
-        if (password == null || password.length() < 6) {
-            throw new IllegalArgumentException(
-                    "Password must be at least 6 characters.");
-        }
-
-        String hash = BCrypt.hashpw(password, BCrypt.gensalt());
-
-        User user = Transactions.write(em -> {
-            MemberRepository members =
-                    RepositoryFactory.createMemberRepository(em);
-
-            if (members.existsByEmail(member.getEmail(), null)) {
-                throw new IllegalArgumentException(
-                        "A member with this email already exists.");
-            }
-
-            member.setRegistrationDate(LocalDate.now());
-            member.setActive(true);
-            members.save(member);
-
-            UserRepository users =
-                    RepositoryFactory.createUserRepository(em);
-
-            if (users.findByUsername(name).isPresent()) {
-                throw new IllegalArgumentException(
-                        "This username is already taken.");
-            }
-
-            User student = new User(name, hash, Role.STUDENT);
-            student.setMemberId(member.getId());
-            users.save(student);
-
-            return student;
-        });
-
-        DataChangePublisher.publish(DataChangeType.MEMBERS);
-        return user;
     }
 }
