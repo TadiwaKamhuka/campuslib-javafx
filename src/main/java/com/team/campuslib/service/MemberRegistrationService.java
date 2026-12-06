@@ -26,6 +26,9 @@ import java.util.Locale;
 public class MemberRegistrationService {
 
     public static final int MIN_USERNAME_LENGTH = 3;
+
+    /** Test-only: runs inside the transaction right after the member insert. */
+    public static volatile Runnable afterMemberInsertHook;
     public static final int MIN_PASSWORD_LENGTH = 6;
 
     public RegisteredMember registerMember(NewMemberRequest req) {
@@ -134,6 +137,10 @@ public class MemberRegistrationService {
                 member.setRegistrationDate(LocalDate.now());
                 member.setActive(true);
                 members.save(member);
+                Runnable hook = afterMemberInsertHook;
+                if (hook != null) {
+                    hook.run();
+                }
 
                 User user = new User(username, hash, Role.STUDENT);
                 user.setMemberId(member.getId());
