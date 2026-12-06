@@ -29,12 +29,44 @@ final class DatabaseMigrator {
         };
     }
 
+    private static Step addColumns(String table, String... definitions) {
+        return connection -> {
+            java.util.Set<String> existing = new java.util.HashSet<>();
+            try (Statement st = connection.createStatement();
+                 java.sql.ResultSet rs = st.executeQuery(
+                         "PRAGMA table_info(" + table + ")")) {
+                while (rs.next()) {
+                    existing.add(rs.getString("name").toLowerCase());
+                }
+            }
+            try (Statement st = connection.createStatement()) {
+                for (String def : definitions) {
+                    String name = def.substring(0, def.indexOf(' '));
+                    if (!existing.contains(name.toLowerCase())) {
+                        st.execute("ALTER TABLE " + table + " ADD COLUMN " + def);
+                    }
+                }
+            }
+        };
+    }
+
     private static final List<Migration> MIGRATIONS = List.of(
             new Migration(1, "case-insensitive unique email and username", sql(
                     "CREATE UNIQUE INDEX IF NOT EXISTS ux_members_email_ci "
                             + "ON members(email COLLATE NOCASE)",
                     "CREATE UNIQUE INDEX IF NOT EXISTS ux_users_username_ci "
-                            + "ON users(username COLLATE NOCASE)")));
+                            + "ON users(username COLLATE NOCASE)")),
+            new Migration(2, "add security and audit columns", connection -> {
+                addColumns("users",
+                        "must_change_password integer not null default 0",
+                        "failed_attempts integer not null default 0",
+                        "locked_until varchar(40)",
+                        "last_login_at varchar(40)",
+                        "created_at varchar(40)").apply(connection);
+                addColumns("members",
+                        "deactivated_at varchar(40)",
+                        "created_at varchar(40)").apply(connection);
+            }));
 
     private DatabaseMigrator() {
     }
