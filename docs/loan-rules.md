@@ -11,3 +11,5 @@
 - **Enforcement:** Verified against LoanService rules (5-loan cap, 14-day due window, student self-only borrowing, admin-only returns, and automatic overdue marking). 
   
 - **Enforcement:** Verified against LoanService rules (5-loan cap, 14-day due window, student self-only borrowing, admin-only returns, and automatic overdue marking). 
+  
+- **Return and Due Rules:** Loans carry a 14-day due window, disallow duplicate returns, restrict returns to admins, and refresh overdue states before listing loans. 
