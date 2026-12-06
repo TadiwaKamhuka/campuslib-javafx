@@ -42,6 +42,44 @@ public class MemberRegistrationService {
     }
 
     private RegisteredMember create(NewMemberRequest req) {
+        final int maxAttempts = 8;
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return createOnce(req);
+            } catch (RuntimeException e) {
+                if (!isLockError(e)) {
+                    throw e;
+                }
+                if (attempt >= maxAttempts) {
+                    throw new ConflictException(
+                            "The system is busy. Please try again.");
+                }
+                try {
+                    Thread.sleep(50L * attempt);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    throw new ConflictException(
+                            "The system is busy. Please try again.");
+                }
+            }
+        }
+    }
+
+    private static boolean isLockError(Throwable error) {
+        Throwable t = error;
+        for (int depth = 0; t != null && depth < 10; depth++) {
+            String m = t.getMessage();
+            if (m != null && (m.contains("SQLITE_BUSY")
+                    || m.contains("database is locked")
+                    || m.contains("database table is locked"))) {
+                return true;
+            }
+            t = t.getCause();
+        }
+        return false;
+    }
+
+    private RegisteredMember createOnce(NewMemberRequest req) {
 
         if (req == null) {
             throw new ValidationException("Registration data is required.");
