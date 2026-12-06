@@ -7,3 +7,7 @@
 - Inactive members cannot borrow books.
 - Loans become overdue when the due date has passed.
 - Returning a loan increases the book’s available copies, up to its total copies.
+  
+- **Enforcement:** Verified against LoanService rules (5-loan cap, 14-day due window, student self-only borrowing, admin-only returns, and automatic overdue marking). 
+  
+- **Enforcement:** Verified against LoanService rules (5-loan cap, 14-day due window, student self-only borrowing, admin-only returns, and automatic overdue marking). 
