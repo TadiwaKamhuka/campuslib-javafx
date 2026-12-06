@@ -22,6 +22,10 @@ import org.mindrot.jbcrypt.BCrypt;
 
 public class AuthService {
 
+    // Compared against when the username is unknown, so response time matches a wrong password.
+    private static final String DUMMY_HASH =
+            BCrypt.hashpw("dummy-password-for-timing", BCrypt.gensalt());
+
     public User login(String username, String password) {
         String error = ValidationHelper.validateLogin(username, password);
 
@@ -34,8 +38,10 @@ public class AuthService {
                         .findByUsername(username.trim().toLowerCase(Locale.ROOT))
                         .orElse(null));
 
-        if (user == null
-                || !BCrypt.checkpw(password, user.getPasswordHash())) {
+        String hashToCheck = user == null ? DUMMY_HASH : user.getPasswordHash();
+        boolean passwordOk = BCrypt.checkpw(password, hashToCheck);
+
+        if (user == null || !passwordOk) {
             throw new IllegalArgumentException("Invalid username or password.");
         }
 
