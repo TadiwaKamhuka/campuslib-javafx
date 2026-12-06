@@ -198,30 +198,35 @@ Previous project work also included reviews and checks relating to:
 
 For each item, add the exact PR URL, review author, merge actor, tested commit hash, command, and result after checking GitHub. Do not infer that the integration lead personally merged a PR simply because they reviewed or tested it.
 
-## 8. Historical pull-request evidence register
+### 8. Historical Pull Request Evidence (Representative Sample)
 
-Complete this register using the repository's actual pull-request records.
+The following records provide a representative sample of completed pull
+requests. They demonstrate contributor participation, review activity,
+approval, and merge responsibility.
 
-| PR | Title | Feature author(s) | Reviewed by | Review outcome | Merged by | Verification performed | Evidence |
-|---|---|---|---|---|---|---|---|
-| #___ | ___ | ___ | ___ | Approved / changes requested / comments | ___ | ___ | PR URL |
-| #___ | ___ | ___ | ___ | Approved / changes requested / comments | ___ | ___ | PR URL |
-| #___ | ___ | ___ | ___ | Approved / changes requested / comments | ___ | ___ | PR URL |
-| #___ | ___ | ___ | ___ | Approved / changes requested / comments | ___ | ___ | PR URL |
+This is a five-PR sample rather than a complete record of all project
+pull requests. The metadata was retrieved from GitHub using the
+authenticated GitHub CLI on 7 December 2026.
 
-Use GitHub's PR timeline and review records to distinguish:
-- The person who authored the code.
-- The person who submitted a review.
-- The person who approved the PR.
-- The person who merged the PR.
-- The person who performed separate local testing.
+| PR | Contribution | Author | Reviewer / Review Outcome | Merged By | Merge Date |
+|---|---|---|---|---|---|
+| [#10](https://github.com/TadiwaKamhuka/campuslib-javafx/pull/10) | Member, Loan, Auth, Session, Observer, Dashboard, seed data, checks and contract | AliMoFatouh | TadiwaKamhuka — Approved | TadiwaKamhuka | 24 Nov 2026 |
+| [#13](https://github.com/TadiwaKamhuka/campuslib-javafx/pull/13) | Books catalogue preview, search and role-based actions | theNetworkHashira | TadiwaKamhuka — Approved | TadiwaKamhuka | 30 Nov 2026 |
+| [#14](https://github.com/TadiwaKamhuka/campuslib-javafx/pull/14) | Books service integration and admin management | theNetworkHashira | TadiwaKamhuka — Approved (after a dismissed review) | TadiwaKamhuka | 30 Nov 2026 |
+| [#15](https://github.com/TadiwaKamhuka/campuslib-javafx/pull/15) | Student authentication and member validation fix | lis05h | TadiwaKamhuka — Approved | TadiwaKamhuka | 2 Dec 2026 |
+| [#16](https://github.com/TadiwaKamhuka/campuslib-javafx/pull/16) | Frontend/backend integration | AliMoFatouh | TadiwaKamhuka — Approved (after dismissed reviews) | TadiwaKamhuka | 2 Dec 2026 |
 
-Useful repository views:
+**Evidence interpretation:**
 
-- Pull requests: https://github.com/TadiwaKamhuka/campuslib-javafx/pulls
-- Merged pull requests: https://github.com/TadiwaKamhuka/campuslib-javafx/pulls?q=is%3Apr+is%3Amerged
-- Repository activity: https://github.com/TadiwaKamhuka/campuslib-javafx/activity
-- Contributor graph: https://github.com/TadiwaKamhuka/campuslib-javafx/graphs/contributors
+- Author identifies the contributor who opened the pull request.
+- Reviewer identifies the account that submitted the recorded approval.
+- Merged By identifies the account that completed the merge.
+- Dismissed reviews are not counted as final approvals where a later
+  approval is recorded.
+- Merge dates are based on GitHub's recorded merge timestamps (UTC).
+- This metadata table does not independently establish which automated
+  or manual tests passed. Testing evidence should be recorded separately
+  using actual build output, check results, and manual verification notes.
 
 ## 9. Evidence retention recommendations
 
