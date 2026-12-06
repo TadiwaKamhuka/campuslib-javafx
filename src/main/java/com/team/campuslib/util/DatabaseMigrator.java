@@ -66,7 +66,14 @@ final class DatabaseMigrator {
                 addColumns("members",
                         "deactivated_at varchar(40)",
                         "created_at varchar(40)").apply(connection);
-            }));
+            }),
+            new Migration(3, "deactivate legacy members without a login", sql(
+                    "UPDATE members SET deleted = 0 WHERE deleted IS NULL",
+                    "UPDATE members SET active = 0, "
+                            + "deactivated_at = strftime('%Y-%m-%dT%H:%M:%S', 'now') "
+                            + "WHERE active = 1 AND deleted = 0 "
+                            + "AND id NOT IN (SELECT member_id FROM users "
+                            + "WHERE member_id IS NOT NULL)")));
 
     private DatabaseMigrator() {
     }
