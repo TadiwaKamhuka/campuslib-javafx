@@ -113,6 +113,24 @@ public final class RegistrationChecks {
             return true;
         });
 
+        boolean fkEnforced = false;
+        try {
+            Transactions.write(em -> {
+                em.createNativeQuery("INSERT INTO users(active, member_id, password_hash, "
+                        + "role, username) VALUES (1, 987654321, 'x', 'STUDENT', 'fk-probe')")
+                        .executeUpdate();
+                return true;
+            });
+            Transactions.write(em -> {
+                em.createNativeQuery("DELETE FROM users WHERE username = 'fk-probe'")
+                        .executeUpdate();
+                return true;
+            });
+        } catch (RuntimeException e) {
+            fkEnforced = true;
+        }
+        check("database rejects a login for a missing member", fkEnforced);
+
         System.exit(failed == 0 ? 0 : 1);
     }
 }
