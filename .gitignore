@@ -47,4 +47,3 @@ build/
 .env
 .env.*
 !.env.example
-Thumbs.dbcampuslib.db.bak*
