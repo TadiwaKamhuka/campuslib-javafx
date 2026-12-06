@@ -211,8 +211,8 @@ authenticated GitHub CLI on 7 December 2026.
 | PR | Contribution | Author | Reviewer / Review Outcome | Merged By | Merge Date |
 |---|---|---|---|---|---|
 | [#10](https://github.com/TadiwaKamhuka/campuslib-javafx/pull/10) | Member, Loan, Auth, Session, Observer, Dashboard, seed data, checks and contract | AliMoFatouh | TadiwaKamhuka — Approved | TadiwaKamhuka | 24 Nov 2026 |
+| [#12](https://github.com/TadiwaKamhuka/campuslib-javafx/pull/12) | Documentation of merged backend services, Observer pattern and seed data | nawafazerkan9-rgb | TadiwaKamhuka — Approved | TadiwaKamhuka | 26 Nov 2026 |
 | [#13](https://github.com/TadiwaKamhuka/campuslib-javafx/pull/13) | Books catalogue preview, search and role-based actions | theNetworkHashira | TadiwaKamhuka — Approved | TadiwaKamhuka | 30 Nov 2026 |
-| [#14](https://github.com/TadiwaKamhuka/campuslib-javafx/pull/14) | Books service integration and admin management | theNetworkHashira | TadiwaKamhuka — Approved (after a dismissed review) | TadiwaKamhuka | 30 Nov 2026 |
 | [#15](https://github.com/TadiwaKamhuka/campuslib-javafx/pull/15) | Student authentication and member validation fix | lis05h | TadiwaKamhuka — Approved | TadiwaKamhuka | 2 Dec 2026 |
 | [#16](https://github.com/TadiwaKamhuka/campuslib-javafx/pull/16) | Frontend/backend integration | AliMoFatouh | TadiwaKamhuka — Approved (after dismissed reviews) | TadiwaKamhuka | 2 Dec 2026 |
 
