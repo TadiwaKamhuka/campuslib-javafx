@@ -14,3 +14,9 @@ README.md
 - docs/loan-rules.md: Borrowing limits, loan duration, active-member requirements, and return rules.  
 - docs/demo-script.md: Step-by-step walkthrough and verification checklist for presentations.  
 - docs/ui-style-guide.md: JavaFX layout, view styling, and screen consistency notes. 
+## Live UI Synchronization Flow  
+  
+## About CampusLib  
+CampusLib is a JavaFX library management system built for university/campus operations following an MVC structure with service, repository, and observer components.  
+- **What It Does:** Supports user authentication and sign-up (including linked-member selection and blocking login for deactivated student members), member management, book catalog viewing, and book loan/return tracking.  
+- **Loan and Account Rules:** Enforces borrowing rules (such as 14-day loan periods, active-member checks, and active loan limits) and initializes starter data when needed. 
