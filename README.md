@@ -25,3 +25,9 @@ Desktop library management system built with Java 17 and JavaFX 21.0.2 using a l
 ## Limitations and Documentation Links  
 - **Limitations:** User.memberId lacks a database-level uniqueness constraint; verify dashboard stats, overdue behavior, and cross-platform runs before final sign-off.  
 - **Docs:** docs/architecture.md, docs/user-guide.md, docs/loan-rules.md, docs/demo-script.md, and docs/ui-style-guide.md. 
+  
+## Implemented Feature Highlights  
+- **Members and Accounts:** One-step member registration with login creation; unique emails and usernames; view, search, add, and edit members; toggle active status (blocks deactivation if books are currently on loan).  
+- **Member Deletion and Anonymisation:** Blocks deletion if books are currently on loan; permanently deletes members with no loan history; anonymises and marks as deleted members with loan history while keeping loan records, removing login access, and allowing email/username reuse.  
+- **Roles, Loans, and Audit Log:** Admin vs. student role separation (admin-only member management); borrowing/returning updates available copies, tracks member loan history, and marks overdue loans automatically; member registration, activation, deactivation, and deletion are logged in an audit log.  
+- **UI, Persistence, and Security:** JavaFX with observer-based data refresh, embedded SQLite via Hibernate/JPA with first-run sample data, and BCrypt password hashing. 
