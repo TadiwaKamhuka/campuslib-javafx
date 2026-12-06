@@ -12,13 +12,28 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 
+import com.team.campuslib.model.User;
+import com.team.campuslib.util.SessionManager;
+
 public class MainController {
+
+    private static final String DASHBOARD_PAGE = "DashboardModernView.fxml";
 
     @FXML
     private StackPane contentArea;
 
     @FXML
-    private Label accountLabel;
+    private Label portalLabel;
+
+    @FXML
+    private Label userInitialsLabel;
+
+    @FXML
+    private Label userNameLabel;
+
+    @FXML
+    private Label userRoleLabel;
+
 
     @FXML
     private Label navigationErrorLabel;
@@ -53,19 +68,44 @@ public class MainController {
 
         boolean isAdmin = "ADMIN".equals(demoRole);
 
-        accountLabel.setText(demoUsername + " · " + demoRole);
+        portalLabel.setText(isAdmin ? "Admin Portal" : "Student Portal");
+        userNameLabel.setText(demoUsername);
+        userRoleLabel.setText(isAdmin ? "Administrator" : "Student");
+        userInitialsLabel.setText(initials(demoUsername));
 
         membersButton.setVisible(isAdmin);
         membersButton.setManaged(isAdmin);
 
         loansButton.setText(isAdmin ? "Loans" : "My Loans");
 
-        loadPage("DashboardView.fxml", dashboardButton);
+        loadPage(DASHBOARD_PAGE, dashboardButton);
+
+
+
+
+
     }
+
+
+    private String initials(String name) {
+        if (name == null || name.isBlank()) {
+            return "?";
+        }
+
+        String[] parts = name.trim().split("\\s+");
+        String first = parts[0].substring(0, 1);
+        String second = parts.length > 1
+                ? parts[1].substring(0, 1)
+                : (parts[0].length() > 1 ? parts[0].substring(1, 2) : "");
+
+        return (first + second).toUpperCase();
+    }
+
+
 
     @FXML
     private void handleDashboard() {
-        navigate("DashboardView.fxml", dashboardButton);
+        navigate(DASHBOARD_PAGE, dashboardButton);
     }
 
     @FXML
@@ -139,20 +179,15 @@ public class MainController {
 
 
 
-        if ("DashboardView.fxml".equals(filename)) {
-            Label dashboardTitle =
-                    (Label) loader.getNamespace().get("dashboardTitle");
+        if (DASHBOARD_PAGE.equals(filename)) {
+            User currentUser = SessionManager.getInstance().getCurrentUser();
+            Object controller = loader.getController();
 
-            Label welcomeLabel =
-                    (Label) loader.getNamespace().get("welcomeLabel");
-
-            dashboardTitle.setText(
-                    "ADMIN".equals(demoRole)
-                            ? "Admin Dashboard"
-                            : "Student Dashboard"
-            );
-
-            welcomeLabel.setText("Welcome back, " + demoUsername);
+            if (controller instanceof DashboardModernController modern) {
+                modern.configureCurrentUser(currentUser, demoRole);
+            } else if (controller instanceof DashboardController classic) {
+                classic.configureCurrentUser(currentUser, demoRole);
+            }
         }
 
         contentArea.getChildren().setAll(page);

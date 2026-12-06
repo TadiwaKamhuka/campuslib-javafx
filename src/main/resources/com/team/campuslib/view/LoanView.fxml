@@ -4,38 +4,51 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.SVGPath?>
 
-<VBox xmlns="http://javafx.com/javafx/21"
+<VBox fx:id="loansRoot"
+      xmlns="http://javafx.com/javafx/21"
       xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.team.campuslib.controller.LoanController"
+      styleClass="loans-page"
       spacing="20">
 
-    <VBox styleClass="page-header">
-        <Label fx:id="pageTitle"
-               text="Loans"
-               styleClass="page-title"/>
+    <HBox alignment="CENTER_LEFT" spacing="16">
+        <VBox styleClass="page-header" HBox.hgrow="ALWAYS">
+            <Label fx:id="pageTitle"
+                   text="Loans"
+                   styleClass="page-title"/>
 
-        <Label fx:id="pageSubtitle"
-               text="View borrowing and return information."
-               styleClass="page-subtitle"/>
+            <Label fx:id="pageSubtitle"
+                   text="View borrowing and return information."
+                   styleClass="page-subtitle"/>
+        </VBox>
 
-        <Button fx:id="borrowBookButton"
-                text="+ Borrow Book"
-                styleClass="primary-button"
-                visible="false"
-                managed="false"/>
-    </VBox>
+        <Label fx:id="dateLabel" styleClass="loans-date-chip"/>
+    </HBox>
 
-    <VBox styleClass="card" spacing="15">
+    <Button fx:id="borrowBookButton"
+            text="+ Borrow Book"
+            styleClass="primary-button"
+            onAction="#handleBorrowBook"
+            visible="false"
+            managed="false"/>
+
+    <VBox styleClass="card, loans-card" spacing="15" VBox.vgrow="ALWAYS">
         <TableView fx:id="loansTable"
-                   prefHeight="420"
-                   maxWidth="Infinity">
+                   maxWidth="Infinity"
+                   VBox.vgrow="ALWAYS">
+
+            <columnResizePolicy>
+                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+            </columnResizePolicy>
 
             <columns>
                 <TableColumn fx:id="bookTitleColumn"
                              text="Book"
-                             prefWidth="220"/>
+                             prefWidth="280"/>
 
                 <TableColumn fx:id="memberNameColumn"
                              text="Member"
@@ -59,7 +72,7 @@
 
                 <TableColumn fx:id="actionsColumn"
                              text="Actions"
-                             prefWidth="160"/>
+                             prefWidth="140"/>
             </columns>
 
             <placeholder>
@@ -68,10 +81,13 @@
                        styleClass="empty-state"/>
             </placeholder>
         </TableView>
+    </VBox>
 
+    <HBox styleClass="loans-info" alignment="CENTER_LEFT" spacing="12">
+        <SVGPath styleClass="info-icon" content="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
         <Label fx:id="infoLabel"
                text=""
-               styleClass="page-subtitle"
+               styleClass="loans-info-text"
                wrapText="true"/>
-    </VBox>
+    </HBox>
 </VBox>
