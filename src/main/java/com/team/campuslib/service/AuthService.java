@@ -15,6 +15,7 @@ import com.team.campuslib.observer.DataChangePublisher;
 import com.team.campuslib.observer.DataChangeType;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Locale;
 import com.team.campuslib.model.Member;
 
@@ -38,10 +39,18 @@ public class AuthService {
                         .findByUsername(username.trim().toLowerCase(Locale.ROOT))
                         .orElse(null));
 
+        LocalDateTime now = LocalDateTime.now();
         String hashToCheck = user == null ? DUMMY_HASH : user.getPasswordHash();
         boolean passwordOk = BCrypt.checkpw(password, hashToCheck);
 
+        if (user != null && user.isLocked(now)) {
+            throw new IllegalArgumentException("Invalid username or password.");
+        }
+
         if (user == null || !passwordOk) {
+            if (user != null) {
+                recordFailedLogin(user.getId());
+            }
             throw new IllegalArgumentException("Invalid username or password.");
         }
 
@@ -64,8 +73,40 @@ public class AuthService {
             }
         }
 
+        recordSuccessfulLogin(user.getId());
         SessionManager.getInstance().login(user);
         return user;
+    }
+
+    public static final int MAX_FAILED_ATTEMPTS = 5;
+    public static final int LOCK_MINUTES = 15;
+
+    private void recordFailedLogin(Long userId) {
+        Transactions.write(em -> {
+            User u = em.find(User.class, userId);
+            if (u != null) {
+                int attempts = u.getFailedAttempts() + 1;
+                if (attempts >= MAX_FAILED_ATTEMPTS) {
+                    u.setLockedUntil(LocalDateTime.now().plusMinutes(LOCK_MINUTES));
+                    u.setFailedAttempts(0);
+                } else {
+                    u.setFailedAttempts(attempts);
+                }
+            }
+            return null;
+        });
+    }
+
+    private void recordSuccessfulLogin(Long userId) {
+        Transactions.write(em -> {
+            User u = em.find(User.class, userId);
+            if (u != null) {
+                u.setFailedAttempts(0);
+                u.setLockedUntil(null);
+                u.setLastLoginAt(LocalDateTime.now());
+            }
+            return null;
+        });
     }
 
     public void logout() {
