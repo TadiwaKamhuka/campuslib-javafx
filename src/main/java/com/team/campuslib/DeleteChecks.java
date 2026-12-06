@@ -61,7 +61,7 @@ public final class DeleteChecks {
         LoanRow loan = loans.borrowBook(1L, idA);
         String blocked = errorOf(() -> members.deleteMember(idA));
         check("delete refused while a loan is open",
-                blocked != null && blocked.contains("active loans"));
+                blocked != null && blocked.contains("books on loan"));
         check("refused delete leaves member and login intact",
                 listed(reg, idA) && errorOf(() -> {
                     auth.logout();
