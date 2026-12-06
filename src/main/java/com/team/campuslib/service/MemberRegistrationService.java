@@ -29,7 +29,7 @@ public class MemberRegistrationService {
 
     /** Test-only: runs inside the transaction right after the member insert. */
     public static volatile Runnable afterMemberInsertHook;
-    public static final int MIN_PASSWORD_LENGTH = 6;
+    public static final int MIN_PASSWORD_LENGTH = 8;
 
     public RegisteredMember registerMember(NewMemberRequest req) {
         SessionManager.getInstance().requireAdmin();

@@ -79,9 +79,10 @@ public class AuthService {
                     "Username must be at least 3 characters.");
         }
 
-        if (password == null || password.length() < 6) {
+        if (password == null || password.length() < MemberRegistrationService.MIN_PASSWORD_LENGTH) {
             throw new IllegalArgumentException(
-                    "Password must be at least 6 characters.");
+                    "Password must be at least "
+                    + MemberRegistrationService.MIN_PASSWORD_LENGTH + " characters.");
         }
 
         if (memberId == null) {
@@ -131,9 +132,10 @@ public class AuthService {
                     "Username must be at least 3 characters.");
         }
 
-        if (password == null || password.length() < 6) {
+        if (password == null || password.length() < MemberRegistrationService.MIN_PASSWORD_LENGTH) {
             throw new IllegalArgumentException(
-                    "Password must be at least 6 characters.");
+                    "Password must be at least "
+                    + MemberRegistrationService.MIN_PASSWORD_LENGTH + " characters.");
         }
 
         if (role == null) {

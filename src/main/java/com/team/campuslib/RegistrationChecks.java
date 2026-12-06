@@ -79,7 +79,7 @@ public final class RegistrationChecks {
         try {
             svc.registerMember(new NewMemberRequest(
                     "Short Pw", "short" + tag + "@example.com", null,
-                    "short" + tag, "abc"));
+                    "short" + tag, "abcdefg"));
         } catch (ValidationException e) {
             invalid = true;
         }
