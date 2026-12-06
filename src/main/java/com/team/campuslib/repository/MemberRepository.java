@@ -94,4 +94,18 @@ public class MemberRepository {
             entityManager.remove(member);
         }
     }
+
+    public List<com.team.campuslib.dto.MemberRow> findRows() {
+        return entityManager
+                .createQuery(
+                        "SELECT new com.team.campuslib.dto.MemberRow("
+                                + "m.id, m.fullName, m.email, m.phone, m.active, "
+                                + "u.username, u.active, "
+                                + "(SELECT COUNT(l) FROM Loan l "
+                                + "WHERE l.member.id = m.id AND l.returnDate IS NULL)) "
+                                + "FROM Member m LEFT JOIN User u ON u.memberId = m.id "
+                                + "ORDER BY m.fullName",
+                        com.team.campuslib.dto.MemberRow.class)
+                .getResultList();
+    }
 }

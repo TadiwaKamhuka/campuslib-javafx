@@ -1,0 +1,109 @@
+package com.team.campuslib.service;
+
+import com.team.campuslib.dto.MemberRow;
+import com.team.campuslib.dto.NewMemberRequest;
+import com.team.campuslib.dto.RegisteredMember;
+import com.team.campuslib.exception.ConflictException;
+import com.team.campuslib.exception.ValidationException;
+import com.team.campuslib.model.Member;
+import com.team.campuslib.model.Role;
+import com.team.campuslib.model.User;
+import com.team.campuslib.observer.DataChangePublisher;
+import com.team.campuslib.observer.DataChangeType;
+import com.team.campuslib.repository.MemberRepository;
+import com.team.campuslib.repository.RepositoryFactory;
+import com.team.campuslib.repository.UserRepository;
+import com.team.campuslib.util.SessionManager;
+import com.team.campuslib.util.Transactions;
+import com.team.campuslib.util.ValidationHelper;
+
+import org.mindrot.jbcrypt.BCrypt;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Locale;
+
+public class MemberRegistrationService {
+
+    public static final int MIN_USERNAME_LENGTH = 3;
+    public static final int MIN_PASSWORD_LENGTH = 8;
+
+    public RegisteredMember registerMember(NewMemberRequest req) {
+        SessionManager.getInstance().requireAdmin();
+
+        if (req == null) {
+            throw new ValidationException("Registration data is required.");
+        }
+
+        String fullName = req.fullName() == null ? null : req.fullName().trim();
+        String email = req.email() == null
+                ? null : req.email().trim().toLowerCase(Locale.ROOT);
+        String phone = (req.phone() == null || req.phone().isBlank())
+                ? null : req.phone().trim();
+
+        Member member = new Member(fullName, email, phone);
+        String error = ValidationHelper.validateMember(member);
+        if (error != null) {
+            throw new ValidationException(error);
+        }
+
+        String username = req.username() == null
+                ? "" : req.username().trim().toLowerCase(Locale.ROOT);
+        if (username.length() < MIN_USERNAME_LENGTH) {
+            throw new ValidationException(
+                    "Username must be at least " + MIN_USERNAME_LENGTH
+                            + " characters.");
+        }
+
+        String password = req.password();
+        if (password == null || password.length() < MIN_PASSWORD_LENGTH) {
+            throw new ValidationException(
+                    "Password must be at least " + MIN_PASSWORD_LENGTH
+                            + " characters.");
+        }
+
+        String hash = BCrypt.hashpw(password, BCrypt.gensalt());
+
+        RegisteredMember result;
+        try {
+            result = Transactions.write(em -> {
+                MemberRepository members =
+                        RepositoryFactory.createMemberRepository(em);
+                UserRepository users =
+                        RepositoryFactory.createUserRepository(em);
+
+                if (members.existsByEmail(member.getEmail(), null)) {
+                    throw new ConflictException(
+                            "A member with this email already exists.");
+                }
+                if (users.findByUsername(username).isPresent()) {
+                    throw new ConflictException(
+                            "This username is already taken.");
+                }
+
+                member.setRegistrationDate(LocalDate.now());
+                member.setActive(true);
+                members.save(member);
+
+                User user = new User(username, hash, Role.STUDENT);
+                user.setMemberId(member.getId());
+                users.save(user);
+
+                return new RegisteredMember(member, user);
+            });
+        } catch (ConflictException | ValidationException e) {
+            throw e;
+        } catch (IllegalArgumentException e) {
+            throw new ConflictException(e.getMessage());
+        }
+
+        DataChangePublisher.publish(DataChangeType.MEMBERS);
+        return result;
+    }
+
+    public List<MemberRow> listMembers() {
+        SessionManager.getInstance().requireAdmin();
+        return Transactions.read(em ->
+                RepositoryFactory.createMemberRepository(em).findRows());
+    }
+}
