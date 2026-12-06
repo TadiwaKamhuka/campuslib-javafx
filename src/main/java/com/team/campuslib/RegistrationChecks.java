@@ -5,11 +5,14 @@ import com.team.campuslib.dto.NewMemberRequest;
 import com.team.campuslib.dto.RegisteredMember;
 import com.team.campuslib.exception.ConflictException;
 import com.team.campuslib.exception.ValidationException;
+import com.team.campuslib.model.Member;
 import com.team.campuslib.model.Role;
 import com.team.campuslib.model.User;
+import com.team.campuslib.repository.RepositoryFactory;
 import com.team.campuslib.service.AuthService;
 import com.team.campuslib.service.MemberRegistrationService;
 import com.team.campuslib.util.SeedDataInitializer;
+import com.team.campuslib.util.Transactions;
 
 public final class RegistrationChecks {
 
@@ -82,6 +85,13 @@ public final class RegistrationChecks {
         }
         check("password shorter than 8 is rejected", invalid);
 
+        String legacyEmail = "legacy" + System.nanoTime() + "@campuslib.test";
+        Long legacyId = Transactions.write(em -> {
+            Member legacy = new Member("Legacy Check", legacyEmail, "0000000");
+            RepositoryFactory.createMemberRepository(em).save(legacy);
+            return legacy.getId();
+        });
+
         boolean rowOk = false;
         boolean someWithoutLogin = false;
         for (MemberRow row : svc.listMembers()) {
@@ -90,12 +100,18 @@ public final class RegistrationChecks {
                         && Boolean.TRUE.equals(row.userActive())
                         && row.activeLoanCount() == 0;
             }
-            if (row.username() == null) {
+            if (row.username() == null && row.memberId().equals(legacyId)) {
                 someWithoutLogin = true;
             }
         }
         check("listMembers shows username, user flag, loan count", rowOk);
         check("listMembers includes members without a login", someWithoutLogin);
+
+        Transactions.write(em -> {
+            em.createNativeQuery("DELETE FROM members WHERE id = ?1")
+                    .setParameter(1, legacyId).executeUpdate();
+            return true;
+        });
 
         System.exit(failed == 0 ? 0 : 1);
     }

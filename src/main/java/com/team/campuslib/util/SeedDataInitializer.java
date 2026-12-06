@@ -16,6 +16,14 @@ public final class SeedDataInitializer {
     private SeedDataInitializer() {
     }
 
+    private static void saveStudentLogin(UserRepository users, Member member,
+                                         String username, String password) {
+        User user = new User(username,
+                BCrypt.hashpw(password, BCrypt.gensalt()), Role.STUDENT);
+        user.setMemberId(member.getId());
+        users.save(user);
+    }
+
     public static void seedIfEmpty() {
         boolean seeded = Transactions.write(em -> {
             UserRepository users = RepositoryFactory.createUserRepository(em);
@@ -31,12 +39,15 @@ public final class SeedDataInitializer {
             Member anna = new Member(
                     "Anna Kovacs", "anna.kovacs@example.com", "0630000001");
             members.save(anna);
-            members.save(new Member(
-                    "Peter Nagy", "peter.nagy@example.com", "0630000002"));
-            members.save(new Member(
-                    "Eva Toth", "eva.toth@example.com", "0630000003"));
-            members.save(new Member(
-                    "Daniel Szabo", "daniel.szabo@example.com", "0630000004"));
+            Member peter = new Member(
+                    "Peter Nagy", "peter.nagy@example.com", "0630000002");
+            members.save(peter);
+            Member eva = new Member(
+                    "Eva Toth", "eva.toth@example.com", "0630000003");
+            members.save(eva);
+            Member daniel = new Member(
+                    "Daniel Szabo", "daniel.szabo@example.com", "0630000004");
+            members.save(daniel);
 
             books.save(new Book("Clean Code", "Robert C. Martin",
                     "9780132350884", "Programming", 3));
@@ -58,6 +69,10 @@ public final class SeedDataInitializer {
                     BCrypt.hashpw("student123", BCrypt.gensalt()), Role.STUDENT);
             student.setMemberId(anna.getId());
             users.save(student);
+
+            saveStudentLogin(users, peter, "peter", "peter12345");
+            saveStudentLogin(users, eva, "eva", "eva12345");
+            saveStudentLogin(users, daniel, "daniel", "daniel12345");
 
             return true;
         });
