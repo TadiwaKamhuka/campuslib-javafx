@@ -132,8 +132,8 @@ public class MemberService {
 
             if (repository.countOpenLoans(id) > 0) {
                 throw new IllegalStateException(
-                        "This member has active loans and cannot be deleted. "
-                                + "Deactivate the member instead.");
+                        "This member still has books on loan and can't be deleted. "
+                                + "Once every book is returned, you can delete the user.");
             }
 
             var users = RepositoryFactory.createUserRepository(em);
@@ -160,10 +160,19 @@ public class MemberService {
         requireValid(ValidationHelper.validateMemberId(id));
 
         Transactions.write(em -> {
-            Member member = RepositoryFactory.createMemberRepository(em)
-                    .findById(id)
+            MemberRepository repository =
+                    RepositoryFactory.createMemberRepository(em);
+
+            Member member = repository.findById(id)
                     .orElseThrow(() -> new IllegalArgumentException(
                             "Member not found with ID: " + id));
+
+            if (!active && repository.countOpenLoans(id) > 0) {
+                throw new IllegalStateException(
+                        "This member still has books on loan, so they can't be "
+                                + "deactivated yet. Once every book is returned, "
+                                + "you can deactivate them.");
+            }
 
             member.setActive(active);
             if (active) {

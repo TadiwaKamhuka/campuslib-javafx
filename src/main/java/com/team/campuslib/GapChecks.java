@@ -79,13 +79,17 @@ public final class GapChecks {
         RegisteredMember d = reg.registerMember(new NewMemberRequest(
                 "Loan Holder", "holder" + tag + "@example.com", null, "holder" + tag, "password123"));
         LoanRow loan = loans.borrowBook(1L, d.member().getId());
+
         String deactErr = errorOf(() -> members.deactivateMember(d.member().getId()));
-        check("deactivating a member with an open loan is allowed", deactErr == null);
+        check("deactivating a member with an open loan is refused",
+                deactErr != null && deactErr.contains("on loan"));
         String retErr = errorOf(() -> loans.returnBook(loanId(loan)));
-        check("loan of a deactivated member can still be returned", retErr == null);
+        check("loan of a member with a refused deactivation can be returned", retErr == null);
         if (retErr != null) {
             System.out.println("  detail: " + retErr);
         }
+        String laterErr = errorOf(() -> members.deactivateMember(d.member().getId()));
+        check("member can be deactivated once the loan is returned", laterErr == null);
 
         int ok = 0;
         int conflict = 0;

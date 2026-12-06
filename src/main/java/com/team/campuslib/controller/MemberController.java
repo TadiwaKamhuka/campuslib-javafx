@@ -178,19 +178,22 @@ public class MemberController {
                 refreshMembers();
                 showActionMessage(member.fullName()
                         + " was approved and can now sign in.", false);
+
             } else if (member.memberActive()) {
-                String loans = member.activeLoanCount() > 0
-                        ? " They have " + member.activeLoanCount()
-                        + " active loan(s); these stay open and can still "
-                        + "be returned."
-                        : "";
+                if (member.activeLoanCount() > 0) {
+                    showActionMessage(member.fullName() + " still has "
+                            + member.activeLoanCount()
+                            + " book(s) on loan, so they can't be deactivated "
+                            + "yet. Once every book is returned, you can "
+                            + "deactivate them.", true);
+                    return;
+                }
 
                 boolean confirmed = confirm(
                         "Deactivate member",
                         "Deactivate " + member.fullName() + "?",
                         "Their login will be blocked and they cannot borrow "
-                                + "books until you activate them again."
-                                + loans,
+                                + "books until you activate them again.",
                         "Deactivate");
 
                 if (!confirmed) {
@@ -198,6 +201,8 @@ public class MemberController {
                 }
 
                 memberService.deactivateMember(row.id());
+
+
                 refreshMembers();
                 showActionMessage(
                         member.fullName() + " was deactivated.", false);
