@@ -50,6 +50,58 @@ final class DatabaseMigrator {
         };
     }
 
+    private static void requireZero(Statement st, String query, String message)
+            throws SQLException {
+        try (java.sql.ResultSet rs = st.executeQuery(query)) {
+            rs.next();
+            int n = rs.getInt(1);
+            if (n != 0) {
+                throw new SQLException(n + " " + message
+                        + "; fix the data before migrating.");
+            }
+        }
+    }
+
+    private static void rebuildUsersWithConstraints(java.sql.Connection connection)
+            throws SQLException {
+        String cols = "id, active, member_id, password_hash, role, username, "
+                + "must_change_password, failed_attempts, locked_until, "
+                + "last_login_at, created_at";
+        try (Statement st = connection.createStatement()) {
+            requireZero(st, "SELECT count(*) FROM users WHERE member_id IS NOT NULL "
+                    + "AND member_id NOT IN (SELECT id FROM members)",
+                    "login(s) point to a member that does not exist");
+            requireZero(st, "SELECT count(*) FROM users WHERE role = 'STUDENT' "
+                    + "AND member_id IS NULL",
+                    "student login(s) have no member");
+            st.execute("DROP TABLE IF EXISTS users_new");
+            st.execute("CREATE TABLE users_new ("
+                    + "id integer, "
+                    + "active boolean not null, "
+                    + "member_id bigint, "
+                    + "password_hash varchar(255) not null, "
+                    + "role varchar(255) not null check (role in ('ADMIN','STUDENT')), "
+                    + "username varchar(255) not null unique, "
+                    + "must_change_password integer not null default 0, "
+                    + "failed_attempts integer not null default 0, "
+                    + "locked_until varchar(40), "
+                    + "last_login_at varchar(40), "
+                    + "created_at varchar(40), "
+                    + "primary key (id), "
+                    + "constraint ck_users_student_member "
+                    + "check (role = 'ADMIN' OR member_id IS NOT NULL), "
+                    + "constraint fk_users_member foreign key (member_id) "
+                    + "references members(id))");
+            st.execute("INSERT INTO users_new (" + cols + ") SELECT " + cols
+                    + " FROM users");
+            st.execute("DROP TABLE users");
+            st.execute("ALTER TABLE users_new RENAME TO users");
+            st.execute("CREATE UNIQUE INDEX ux_users_member_id ON users(member_id)");
+            st.execute("CREATE UNIQUE INDEX ux_users_username_ci "
+                    + "ON users(username COLLATE NOCASE)");
+        }
+    }
+
     private static final List<Migration> MIGRATIONS = List.of(
             new Migration(1, "case-insensitive unique email and username", sql(
                     "CREATE UNIQUE INDEX IF NOT EXISTS ux_members_email_ci "
@@ -73,7 +125,9 @@ final class DatabaseMigrator {
                             + "deactivated_at = strftime('%Y-%m-%dT%H:%M:%S', 'now') "
                             + "WHERE active = 1 AND deleted = 0 "
                             + "AND id NOT IN (SELECT member_id FROM users "
-                            + "WHERE member_id IS NOT NULL)")));
+                            + "WHERE member_id IS NOT NULL)")),
+            new Migration(4, "users: student-member check and member foreign key",
+                    DatabaseMigrator::rebuildUsersWithConstraints));
 
     private DatabaseMigrator() {
     }
