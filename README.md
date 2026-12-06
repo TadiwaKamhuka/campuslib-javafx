@@ -1,22 +1,24 @@
-README.md  
-## Release Notes (Post-PR #19)  
-- Integrated frontend screens (LoginView, MemberView, SignUpView) with controllers, services, repositories, and DatabaseManager.  
-- Enforced deactivated student member login checks and linked-member account selection.  
-- Added docs/loan-rules.md alongside core project documentation in /docs. 
+# CampusLib 
   
-## Setup and Troubleshooting  
-- SeedDataInitializer populates starter records on startup when needed; verify DatabaseManager if startup fails.  
-- SessionManager tracks active session state after AuthService sign-in. 
+A desktop library management system for a campus library, built with JavaFX. Administrators manage books, members, and loans. Students sign in to see their own loans and account. 
   
-## Documentation Index  
-- docs/architecture.md: System layers, design patterns, controllers, services, repositories, and database utilities.  
-- docs/user-guide.md: User workflows, sign-up, linked members, authentication checks, and daily usage.  
-- docs/loan-rules.md: Borrowing limits, loan duration, active-member requirements, and return rules.  
-- docs/demo-script.md: Step-by-step walkthrough and verification checklist for presentations.  
-- docs/ui-style-guide.md: JavaFX layout, view styling, and screen consistency notes. 
-## Live UI Synchronization Flow  
+## Overview  
+- **Type:** Desktop application built with JavaFX (FXML views and CSS stylesheets)  
+- **Architecture:** Layered MVC with services, repositories, observer components, and session management  
+- **Persistence and Security:** Local database storage with transaction helpers, validation checks, and role-based access 
   
-## About CampusLib  
-CampusLib is a JavaFX library management system built for university/campus operations following an MVC structure with service, repository, and observer components.  
-- **What It Does:** Supports user authentication and sign-up (including linked-member selection and blocking login for deactivated student members), member management, book catalog viewing, and book loan/return tracking.  
-- **Loan and Account Rules:** Enforces borrowing rules (such as 14-day loan periods, active-member checks, and active loan limits) and initializes starter data when needed. 
+## Features  
+- **Authentication and Accounts:** Sign in, register via sign-up with linked-member selection, and enforce account status checks (including blocking login for deactivated student members).  
+- **Members and Catalog:** Manage library members, view book availability, and track loan and return workflows.  
+- **Borrowing Rules:** Enforces loan rules from docs/loan-rules.md (14-day loan period, maximum 5 active loans per member, one active loan per book per member, and active-member checks). 
+  
+## Documentation  
+- docs/architecture.md  
+- docs/user-guide.md  
+- docs/loan-rules.md  
+- docs/demo-script.md  
+- docs/ui-style-guide.md 
+  
+## Getting Started and Troubleshooting  
+- Run the JavaFX application and check startup initialization logs if the database or seed data needs attention.  
+- Verify active session state and database connection settings when troubleshooting sign-in or data load issues. 
