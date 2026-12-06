@@ -32,11 +32,23 @@ public class MemberRegistrationService {
     public static final int MIN_PASSWORD_LENGTH = 8;
 
     public RegisteredMember registerMember(NewMemberRequest req) {
+        RegisteredMember result = registerMemberInternal(req);
+        com.team.campuslib.util.AuditLog.record("MEMBER_REGISTERED", "member", "", "username=" + req.username());
+        return result;
+    }
+
+    private RegisteredMember registerMemberInternal(NewMemberRequest req) {
         SessionManager.getInstance().requireAdmin();
         return create(req);
     }
 
     public RegisteredMember signUp(NewMemberRequest req) {
+        RegisteredMember result = signUpInternal(req);
+        com.team.campuslib.util.AuditLog.record("SIGN_UP", "member", "", "username=" + req.username());
+        return result;
+    }
+
+    private RegisteredMember signUpInternal(NewMemberRequest req) {
         if (SessionManager.getInstance().getCurrentUser() != null) {
             throw new IllegalStateException(
                     "Log out before creating a new account.");

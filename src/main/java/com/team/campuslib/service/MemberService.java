@@ -103,14 +103,21 @@ public class MemberService {
     public void deactivateMember(Long id) {
         SessionManager.getInstance().requireAdmin();
         setActive(id, false);
+        com.team.campuslib.util.AuditLog.record("MEMBER_DEACTIVATED", "member", id, "");
     }
 
     public void activateMember(Long id) {
         SessionManager.getInstance().requireAdmin();
         setActive(id, true);
+        com.team.campuslib.util.AuditLog.record("MEMBER_ACTIVATED", "member", id, "");
     }
 
     public void deleteMember(Long id) {
+        deleteMemberInternal(id);
+        com.team.campuslib.util.AuditLog.record("MEMBER_DELETED", "member", id, "");
+    }
+
+    private void deleteMemberInternal(Long id) {
         SessionManager.getInstance().requireAdmin();
         requireValid(ValidationHelper.validateMemberId(id));
 

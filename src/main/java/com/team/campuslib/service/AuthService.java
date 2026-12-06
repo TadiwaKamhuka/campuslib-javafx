@@ -86,8 +86,10 @@ public class AuthService {
             User u = em.find(User.class, userId);
             if (u != null) {
                 int attempts = u.getFailedAttempts() + 1;
+                com.team.campuslib.util.AuditLog.record(em, "LOGIN_FAILED", "user", userId, "attempt " + attempts);
                 if (attempts >= MAX_FAILED_ATTEMPTS) {
                     u.setLockedUntil(LocalDateTime.now().plusMinutes(LOCK_MINUTES));
+                    com.team.campuslib.util.AuditLog.record(em, "ACCOUNT_LOCKED", "user", userId, "username=" + u.getUsername());
                     u.setFailedAttempts(0);
                 } else {
                     u.setFailedAttempts(attempts);
@@ -142,6 +144,7 @@ public class AuthService {
 
         current.setPasswordHash(newHash);
         current.setMustChangePassword(false);
+        com.team.campuslib.util.AuditLog.record("PASSWORD_CHANGED", "user", userId, "");
     }
 
     public String resetPassword(Long memberId) {
@@ -165,6 +168,7 @@ public class AuthService {
             return null;
         });
 
+        com.team.campuslib.util.AuditLog.record("PASSWORD_RESET", "member", memberId, "");
         return temporary;
     }
 

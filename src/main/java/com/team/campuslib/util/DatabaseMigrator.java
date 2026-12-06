@@ -127,7 +127,18 @@ final class DatabaseMigrator {
                             + "AND id NOT IN (SELECT member_id FROM users "
                             + "WHERE member_id IS NOT NULL)")),
             new Migration(4, "users: student-member check and member foreign key",
-                    DatabaseMigrator::rebuildUsersWithConstraints));
+                    DatabaseMigrator::rebuildUsersWithConstraints),
+           new Migration(5, "audit log table", sql(
+                   "CREATE TABLE IF NOT EXISTS audit_log ("
+                           + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                           + "occurred_at varchar(40) NOT NULL, "
+                           + "actor varchar(100) NOT NULL, "
+                           + "action varchar(50) NOT NULL, "
+                           + "target_type varchar(30) NOT NULL, "
+                           + "target_id varchar(40) NOT NULL, "
+                           + "detail varchar(500) NOT NULL)",
+                   "CREATE INDEX IF NOT EXISTS ix_audit_log_time ON audit_log(occurred_at)",
+                   "CREATE INDEX IF NOT EXISTS ix_audit_log_action ON audit_log(action)")));
 
     private DatabaseMigrator() {
     }
