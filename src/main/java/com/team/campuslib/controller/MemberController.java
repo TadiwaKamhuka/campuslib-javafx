@@ -1,10 +1,14 @@
 package com.team.campuslib.controller;
 
+import com.team.campuslib.dto.MemberRow;
+import com.team.campuslib.dto.NewMemberRequest;
+import com.team.campuslib.dto.RegisteredMember;
 import com.team.campuslib.model.Member;
 import com.team.campuslib.observer.DataChangePublisher;
 import com.team.campuslib.observer.DataChangeType;
 import com.team.campuslib.observer.FxDataChangeListener;
 import com.team.campuslib.service.AuthService;
+import com.team.campuslib.service.MemberRegistrationService;
 import com.team.campuslib.service.MemberService;
 
 import javafx.beans.property.ReadOnlyObjectWrapper;
@@ -18,27 +22,27 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListCell;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
-import javafx.scene.control.PasswordField;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
+import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -48,11 +52,29 @@ public class MemberController {
     private static final int PAGE_SIZE = 7;
     private static final int PAGE_WINDOW = 5;
 
-    private static final String HAS_ACCOUNT = "Has account";
-    private static final String NO_ACCOUNT = "No account";
+    private static final String PENDING = "Pending approval";
+    private static final String ACTIVE = "Active";
+    private static final String INACTIVE = "Inactive";
+
+    private static final String PASSWORD_ALPHABET =
+            "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     private static final DateTimeFormatter DATE_FORMAT =
             DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy", Locale.ENGLISH);
+
+    private record Row(MemberRow data, boolean pending) {
+        Long id() {
+            return data.memberId();
+        }
+
+        String status() {
+            if (pending) {
+                return PENDING;
+            }
+            return data.memberActive() ? ACTIVE : INACTIVE;
+        }
+    }
 
     @FXML
     private VBox membersRoot;
@@ -61,43 +83,25 @@ public class MemberController {
     private Label dateLabel;
 
     @FXML
-    private TextField usernameField;
-
-    @FXML
-    private PasswordField passwordField;
-
-    @FXML
-    private TextField passwordTextField;
-
-    @FXML
-    private ComboBox<Member> memberComboBox;
-
-    @FXML
-    private Label registrationErrorLabel;
-
-    @FXML
-    private Label registrationSuccessLabel;
-
-    @FXML
     private TextField memberSearchField;
 
     @FXML
-    private TableView<Member> membersTable;
+    private TableView<Row> membersTable;
 
     @FXML
-    private TableColumn<Member, String> memberNameColumn;
+    private TableColumn<Row, String> memberNameColumn;
 
     @FXML
-    private TableColumn<Member, String> memberEmailColumn;
+    private TableColumn<Row, String> memberEmailColumn;
 
     @FXML
-    private TableColumn<Member, String> memberAccountColumn;
+    private TableColumn<Row, String> memberUsernameColumn;
 
     @FXML
-    private TableColumn<Member, String> memberStatusColumn;
+    private TableColumn<Row, String> memberStatusColumn;
 
     @FXML
-    private TableColumn<Member, Member> memberActionsColumn;
+    private TableColumn<Row, Row> memberActionsColumn;
 
     @FXML
     private Label actionMessageLabel;
@@ -109,34 +113,23 @@ public class MemberController {
     private Label resultCountLabel;
 
     private final MemberService memberService = new MemberService();
+    private final MemberRegistrationService registrationService =
+            new MemberRegistrationService();
     private final AuthService authService = new AuthService();
 
     private final FxDataChangeListener membersListener =
             new FxDataChangeListener(
                     DataChangeType.MEMBERS, this::refreshMembers);
 
-    private List<Member> allMembers = List.of();
-    private List<Member> filteredMembers = List.of();
-    private Set<Long> linkedMemberIds = Set.of();
+    private List<Row> allRows = List.of();
+    private List<Row> filteredRows = List.of();
     private int currentPage;
 
     @FXML
     private void initialize() {
         dateLabel.setText(LocalDate.now().format(DATE_FORMAT));
 
-        hideWhenEmpty(registrationErrorLabel);
-        hideWhenEmpty(registrationSuccessLabel);
         hideWhenEmpty(actionMessageLabel);
-
-        passwordTextField.textProperty()
-                .bindBidirectional(passwordField.textProperty());
-
-        memberComboBox.setCellFactory(listView -> createMemberCell(false));
-        memberComboBox.setButtonCell(createMemberCell(true));
-        memberComboBox.valueProperty().addListener(
-                (observable, oldValue, newValue) ->
-                        registrationErrorLabel.setText(""));
-
         configureTable();
 
         memberSearchField.textProperty().addListener(
@@ -161,105 +154,96 @@ public class MemberController {
     }
 
     @FXML
-    private void handleTogglePassword() {
-        boolean show = !passwordTextField.isVisible();
-
-        passwordTextField.setVisible(show);
-        passwordTextField.setManaged(show);
-        passwordField.setVisible(!show);
-        passwordField.setManaged(!show);
-    }
-
-    @FXML
-    private void handleRegisterStudent() {
-        registrationErrorLabel.setText("");
-        registrationSuccessLabel.setText("");
-
-        String username = usernameField.getText();
-        String password = passwordField.getText();
-        Member member = memberComboBox.getValue();
-
-        if (username == null || username.isBlank()) {
-            registrationErrorLabel.setText("Username is required.");
-            return;
-        }
-
-        if (password == null || password.isBlank()) {
-            registrationErrorLabel.setText("Password is required.");
-            return;
-        }
-
-        if (member == null) {
-            registrationErrorLabel.setText(
-                    "A student account must be linked to a member.");
-            return;
-        }
-
-        try {
-            authService.registerStudent(
-                    username.trim(), password, member.getId());
-
-            registrationSuccessLabel.setText(
-                    "Student account created for "
-                            + member.getFullName() + ". Username: "
-                            + username.trim().toLowerCase(Locale.ROOT) + ".");
-
-            usernameField.clear();
-            passwordField.clear();
-            memberComboBox.setValue(null);
-            refreshMembers();
-
-        } catch (RuntimeException exception) {
-            registrationErrorLabel.setText(messageOf(exception));
-        }
-    }
-
-    @FXML
     private void handleAddMember() {
         showMemberForm(null);
     }
 
-    private void handleEditMember(Member member) {
-        showMemberForm(member);
+    private void handleEditMember(Row row) {
+        try {
+            Member member = memberService.getMemberById(row.id())
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "Member not found."));
+            showMemberForm(member);
+        } catch (RuntimeException exception) {
+            showActionMessage(messageOf(exception), true);
+        }
     }
 
-    private void handleToggleActive(Member member) {
+    private void handleToggleActive(Row row) {
+        MemberRow member = row.data();
+
         try {
-            if (member.isActive()) {
+            if (row.pending()) {
+                memberService.activateMember(row.id());
+                refreshMembers();
+                showActionMessage(member.fullName()
+                        + " was approved and can now sign in.", false);
+            } else if (member.memberActive()) {
+                String loans = member.activeLoanCount() > 0
+                        ? " They have " + member.activeLoanCount()
+                        + " active loan(s); these stay open and can still "
+                        + "be returned."
+                        : "";
+
                 boolean confirmed = confirm(
                         "Deactivate member",
-                        "Deactivate " + member.getFullName() + "?",
-                        "Their student login (if they have one) will be "
-                                + "blocked, and they cannot be selected when "
-                                + "registering accounts. You can activate "
-                                + "them again later.",
+                        "Deactivate " + member.fullName() + "?",
+                        "Their login will be blocked and they cannot borrow "
+                                + "books until you activate them again."
+                                + loans,
                         "Deactivate");
 
                 if (!confirmed) {
                     return;
                 }
 
-                memberService.deactivateMember(member.getId());
+                memberService.deactivateMember(row.id());
                 refreshMembers();
                 showActionMessage(
-                        member.getFullName() + " was deactivated.", false);
+                        member.fullName() + " was deactivated.", false);
             } else {
-                memberService.activateMember(member.getId());
+                memberService.activateMember(row.id());
                 refreshMembers();
                 showActionMessage(
-                        member.getFullName() + " was activated.", false);
+                        member.fullName() + " was activated.", false);
             }
         } catch (RuntimeException exception) {
             showActionMessage(messageOf(exception), true);
         }
     }
 
-    private void handleDeleteMember(Member member) {
+    private void handleResetPassword(Row row) {
+        MemberRow member = row.data();
+
+        boolean confirmed = confirm(
+                "Reset password",
+                "Reset the password for " + member.fullName() + "?",
+                "A new temporary password is generated. Their current "
+                        + "password stops working immediately.",
+                "Reset password");
+
+        if (!confirmed) {
+            return;
+        }
+
+        try {
+            String temporary = authService.resetPassword(row.id());
+            showTemporaryPassword(member, temporary);
+        } catch (RuntimeException exception) {
+            showActionMessage(messageOf(exception), true);
+        }
+    }
+
+    private void handleDeleteMember(Row row) {
+        MemberRow member = row.data();
+
         boolean confirmed = confirm(
                 "Delete member",
-                "Delete " + member.getFullName() + "?",
-                "This cannot be undone. Members with loans or a linked "
-                        + "account cannot be deleted; deactivate them instead.",
+                "Delete " + member.fullName() + "?",
+                "Their student login is removed too. Members with active "
+                        + "loans cannot be deleted. If the member has loan "
+                        + "history, the record is kept anonymised so past "
+                        + "loans stay accurate. This cannot be undone.",
                 "Delete");
 
         if (!confirmed) {
@@ -267,12 +251,50 @@ public class MemberController {
         }
 
         try {
-            memberService.deleteMember(member.getId());
+            memberService.deleteMember(row.id());
             refreshMembers();
-            showActionMessage(member.getFullName() + " was deleted.", false);
+            showActionMessage(member.fullName() + " was deleted.", false);
         } catch (RuntimeException exception) {
             showActionMessage(messageOf(exception), true);
         }
+    }
+
+    private void showTemporaryPassword(MemberRow member, String temporary) {
+        TextField field = new TextField(temporary);
+        field.setEditable(false);
+        field.getStyleClass().add("input-field");
+
+        Button copy = new Button("Copy");
+        copy.getStyleClass().add("primary-button");
+        copy.setOnAction(event -> {
+            ClipboardContent content = new ClipboardContent();
+            content.putString(temporary);
+            Clipboard.getSystemClipboard().setContent(content);
+            copy.setText("Copied");
+        });
+
+        HBox line = new HBox(8, field, copy);
+        line.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(field, Priority.ALWAYS);
+
+        Label note = new Label("Share this password with the member "
+                + "securely. It cannot be shown again.");
+        note.setWrapText(true);
+
+        VBox content = new VBox(10, note, line);
+        content.setPadding(new Insets(10));
+        content.setPrefWidth(400);
+
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.initOwner(membersTable.getScene().getWindow());
+        dialog.setTitle("Temporary password");
+        dialog.setHeaderText("New password for "
+                + member.fullName() + " (" + member.username() + ")");
+        dialog.getDialogPane().setContent(content);
+        dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+        dialog.getDialogPane().getStylesheets()
+                .addAll(membersTable.getScene().getStylesheets());
+        dialog.showAndWait();
     }
 
     private void showMemberForm(Member existing) {
@@ -295,6 +317,9 @@ public class MemberController {
         phoneInput.setPromptText("Enter phone number");
         phoneInput.getStyleClass().add("input-field");
 
+        TextField usernameInput = null;
+        TextField passwordInput = null;
+
         Label dialogError = new Label();
         dialogError.getStyleClass().add("error-label");
         dialogError.setWrapText(true);
@@ -303,21 +328,49 @@ public class MemberController {
         VBox content = new VBox(10,
                 formLabel("Full name"), nameField,
                 formLabel("Email"), emailInput,
-                formLabel("Phone (optional)"), phoneInput,
-                dialogError);
+                formLabel("Phone (optional)"), phoneInput);
+
+        if (!editing) {
+            usernameInput = new TextField();
+            usernameInput.setPromptText("Enter username");
+            usernameInput.getStyleClass().add("input-field");
+
+            passwordInput = new TextField();
+            passwordInput.setPromptText("At least 8 characters");
+            passwordInput.getStyleClass().add("input-field");
+
+            final TextField passwordTarget = passwordInput;
+            Button generate = new Button("Generate");
+            generate.getStyleClass().add("primary-button");
+            generate.setOnAction(event ->
+                    passwordTarget.setText(generatePassword()));
+
+            HBox passwordLine = new HBox(8, passwordInput, generate);
+            passwordLine.setAlignment(Pos.CENTER_LEFT);
+            HBox.setHgrow(passwordInput, Priority.ALWAYS);
+
+            content.getChildren().addAll(
+                    formLabel("Username"), usernameInput,
+                    formLabel("Initial password"), passwordLine);
+        }
+
+        content.getChildren().add(dialogError);
         content.setPadding(new Insets(10));
-        content.setPrefWidth(380);
+        content.setPrefWidth(420);
+
+        final TextField usernameField = usernameInput;
+        final TextField passwordField = passwordInput;
 
         ButtonType saveType = new ButtonType(
-                editing ? "Save changes" : "Add member",
+                editing ? "Save changes" : "Register member",
                 ButtonBar.ButtonData.OK_DONE);
 
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.initOwner(membersTable.getScene().getWindow());
-        dialog.setTitle(editing ? "Edit Member" : "Add Member");
+        dialog.setTitle(editing ? "Edit Member" : "Register Member");
         dialog.setHeaderText(editing
                 ? "Update this member's details."
-                : "Create a new library member.");
+                : "Create a member together with their student login.");
         dialog.getDialogPane().setContent(content);
         dialog.getDialogPane().getButtonTypes()
                 .addAll(saveType, ButtonType.CANCEL);
@@ -337,30 +390,23 @@ public class MemberController {
 
             try {
                 if (editing) {
-                    String oldName = existing.getFullName();
-                    String oldEmail = existing.getEmail();
-                    String oldPhone = existing.getPhone();
-
                     existing.setFullName(fullName);
                     existing.setEmail(email);
                     existing.setPhone(phone);
-
-                    try {
-                        memberService.updateMember(existing);
-                    } catch (RuntimeException exception) {
-                        existing.setFullName(oldName);
-                        existing.setEmail(oldEmail);
-                        existing.setPhone(oldPhone);
-                        throw exception;
-                    }
-
+                    memberService.updateMember(existing);
                     resultMessage[0] = "Member updated.";
                 } else {
-                    Member created = memberService.addMember(
-                            new Member(fullName, email, phone));
+                    RegisteredMember created =
+                            registrationService.registerMember(
+                                    new NewMemberRequest(
+                                            fullName, email, phone,
+                                            usernameField.getText(),
+                                            passwordField.getText()));
 
-                    resultMessage[0] = "Member added: "
-                            + created.getFullName() + ".";
+                    resultMessage[0] = "Member registered: "
+                            + created.member().getFullName()
+                            + " (username: "
+                            + created.user().getUsername() + ").";
                 }
 
             } catch (IllegalArgumentException | IllegalStateException exception) {
@@ -380,6 +426,15 @@ public class MemberController {
             refreshMembers();
             showActionMessage(resultMessage[0], false);
         }
+    }
+
+    private static String generatePassword() {
+        StringBuilder builder = new StringBuilder();
+        for (int i = 0; i < 12; i++) {
+            builder.append(PASSWORD_ALPHABET.charAt(
+                    RANDOM.nextInt(PASSWORD_ALPHABET.length())));
+        }
+        return builder.toString();
     }
 
     private Label formLabel(String text) {
@@ -433,16 +488,16 @@ public class MemberController {
     private void configureTable() {
         memberNameColumn.setSortable(false);
         memberEmailColumn.setSortable(false);
-        memberAccountColumn.setSortable(false);
+        memberUsernameColumn.setSortable(false);
         memberStatusColumn.setSortable(false);
         memberActionsColumn.setSortable(false);
 
         memberNameColumn.setCellValueFactory(
                 cellData -> new SimpleStringProperty(
-                        cellData.getValue().getFullName()));
+                        cellData.getValue().data().fullName()));
 
         memberNameColumn.setCellFactory(
-                column -> new TableCell<Member, String>() {
+                column -> new TableCell<Row, String>() {
                     @Override
                     protected void updateItem(String name, boolean empty) {
                         super.updateItem(name, empty);
@@ -475,46 +530,20 @@ public class MemberController {
 
         memberEmailColumn.setCellValueFactory(
                 cellData -> new SimpleStringProperty(
-                        cellData.getValue().getEmail()));
+                        cellData.getValue().data().email()));
 
-        memberAccountColumn.setCellValueFactory(
+        memberUsernameColumn.setCellValueFactory(
                 cellData -> new SimpleStringProperty(
-                        linkedMemberIds.contains(cellData.getValue().getId())
-                                ? HAS_ACCOUNT
-                                : NO_ACCOUNT));
-
-        memberAccountColumn.setCellFactory(
-                column -> new TableCell<Member, String>() {
-                    @Override
-                    protected void updateItem(String status, boolean empty) {
-                        super.updateItem(status, empty);
-
-                        if (empty || status == null) {
-                            setText(null);
-                            setGraphic(null);
-                            return;
-                        }
-
-                        Label pill = new Label(status);
-                        pill.getStyleClass().addAll(
-                                "member-account",
-                                HAS_ACCOUNT.equals(status)
-                                        ? "member-account-linked"
-                                        : "member-account-none");
-
-                        setText(null);
-                        setGraphic(pill);
-                    }
-                });
+                        cellData.getValue().data().username() == null
+                                ? "\u2014"
+                                : cellData.getValue().data().username()));
 
         memberStatusColumn.setCellValueFactory(
                 cellData -> new SimpleStringProperty(
-                        cellData.getValue().isActive()
-                                ? "Active"
-                                : "Inactive"));
+                        cellData.getValue().status()));
 
         memberStatusColumn.setCellFactory(
-                column -> new TableCell<Member, String>() {
+                column -> new TableCell<Row, String>() {
                     @Override
                     protected void updateItem(String status, boolean empty) {
                         super.updateItem(status, empty);
@@ -525,14 +554,14 @@ public class MemberController {
                             return;
                         }
 
-                        boolean active = "Active".equals(status);
+                        String variant = PENDING.equals(status)
+                                ? "member-status-pending"
+                                : ACTIVE.equals(status)
+                                ? "member-status-active"
+                                : "member-status-inactive";
 
                         Label pill = new Label("\u25CF  " + status);
-                        pill.getStyleClass().addAll(
-                                "member-status",
-                                active
-                                        ? "member-status-active"
-                                        : "member-status-inactive");
+                        pill.getStyleClass().addAll("member-status", variant);
 
                         setText(null);
                         setGraphic(pill);
@@ -543,11 +572,13 @@ public class MemberController {
                 cellData -> new ReadOnlyObjectWrapper<>(cellData.getValue()));
 
         memberActionsColumn.setCellFactory(
-                column -> new TableCell<Member, Member>() {
+                column -> new TableCell<Row, Row>() {
                     private final MenuButton menu =
                             new MenuButton("\u2022\u2022\u2022");
                     private final MenuItem editItem = new MenuItem("Edit");
                     private final MenuItem toggleItem = new MenuItem();
+                    private final MenuItem resetItem =
+                            new MenuItem("Reset password");
                     private final MenuItem deleteItem = new MenuItem("Delete");
 
                     {
@@ -556,6 +587,7 @@ public class MemberController {
                         menu.getItems().addAll(
                                 editItem,
                                 toggleItem,
+                                resetItem,
                                 new SeparatorMenuItem(),
                                 deleteItem);
 
@@ -571,6 +603,12 @@ public class MemberController {
                             }
                         });
 
+                        resetItem.setOnAction(event -> {
+                            if (getItem() != null) {
+                                handleResetPassword(getItem());
+                            }
+                        });
+
                         deleteItem.setOnAction(event -> {
                             if (getItem() != null) {
                                 handleDeleteMember(getItem());
@@ -581,17 +619,21 @@ public class MemberController {
                     }
 
                     @Override
-                    protected void updateItem(Member member, boolean empty) {
-                        super.updateItem(member, empty);
+                    protected void updateItem(Row row, boolean empty) {
+                        super.updateItem(row, empty);
 
-                        if (empty || member == null) {
+                        if (empty || row == null) {
                             setText(null);
                             setGraphic(null);
                             return;
                         }
 
-                        toggleItem.setText(
-                                member.isActive() ? "Deactivate" : "Activate");
+                        toggleItem.setText(row.pending()
+                                ? "Approve"
+                                : row.data().memberActive()
+                                ? "Deactivate"
+                                : "Activate");
+                        resetItem.setDisable(row.data().username() == null);
 
                         setText(null);
                         setGraphic(menu);
@@ -601,32 +643,22 @@ public class MemberController {
 
     private void refreshMembers() {
         try {
-            List<Member> members = memberService.getAllMembers();
-            Set<Long> linked = authService.getMemberIdsWithAccounts();
+            List<MemberRow> rows = registrationService.listMembers();
 
-            List<Member> eligibleMembers = members.stream()
-                    .filter(Member::isActive)
-                    .filter(member -> !linked.contains(member.getId()))
+            // Pending status comes from the entity until MemberRow carries it.
+            Set<Long> pendingIds = memberService.getAllMembers().stream()
+                    .filter(Member::isPending)
+                    .map(Member::getId)
+                    .collect(Collectors.toSet());
+
+            allRows = rows.stream()
+                    .map(row -> new Row(row, pendingIds.contains(row.memberId())))
                     .collect(Collectors.toList());
 
-            Member selected = memberComboBox.getValue();
-
-            memberComboBox.setItems(
-                    FXCollections.observableArrayList(eligibleMembers));
-
-            if (selected != null && eligibleMembers.stream().noneMatch(
-                    member -> Objects.equals(
-                            member.getId(), selected.getId()))) {
-                memberComboBox.setValue(null);
-            }
-
-            linkedMemberIds = linked;
-            allMembers = members;
             filterMembers(false);
         } catch (RuntimeException exception) {
             exception.printStackTrace();
-            registrationErrorLabel.setText(
-                    "Unable to load members. Please try again.");
+            showActionMessage("Unable to load members. Please try again.", true);
         }
     }
 
@@ -636,10 +668,11 @@ public class MemberController {
                 : memberSearchField.getText().trim()
                 .toLowerCase(Locale.ROOT);
 
-        filteredMembers = allMembers.stream()
-                .filter(member -> query.isEmpty()
-                        || contains(member.getFullName(), query)
-                        || contains(member.getEmail(), query))
+        filteredRows = allRows.stream()
+                .filter(row -> query.isEmpty()
+                        || contains(row.data().fullName(), query)
+                        || contains(row.data().email(), query)
+                        || contains(row.data().username(), query))
                 .collect(Collectors.toList());
 
         if (resetPage) {
@@ -655,7 +688,7 @@ public class MemberController {
     }
 
     private void showPage() {
-        int total = filteredMembers.size();
+        int total = filteredRows.size();
         int pages = Math.max(1, (int) Math.ceil(total / (double) PAGE_SIZE));
 
         if (currentPage >= pages) {
@@ -666,7 +699,7 @@ public class MemberController {
         int to = Math.min(total, from + PAGE_SIZE);
 
         membersTable.setItems(FXCollections.observableArrayList(
-                filteredMembers.subList(from, to)));
+                filteredRows.subList(from, to)));
 
         resultCountLabel.setText(total == 0
                 ? "No members to show"
@@ -730,28 +763,5 @@ public class MemberController {
                 : "";
 
         return (first + last).toUpperCase(Locale.ENGLISH);
-    }
-
-    private ListCell<Member> createMemberCell(boolean buttonCell) {
-        return new ListCell<>() {
-            @Override
-            protected void updateItem(Member member, boolean empty) {
-                super.updateItem(member, empty);
-
-                getStyleClass().remove("member-prompt");
-
-                if (empty || member == null) {
-                    if (buttonCell) {
-                        setText("Select a member");
-                        getStyleClass().add("member-prompt");
-                    } else {
-                        setText(null);
-                    }
-                    return;
-                }
-
-                setText(member.getFullName() + " \u2014 " + member.getEmail());
-            }
-        };
     }
 }
