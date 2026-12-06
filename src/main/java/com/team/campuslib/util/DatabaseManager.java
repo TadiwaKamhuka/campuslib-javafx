@@ -17,6 +17,7 @@ public final class DatabaseManager {
                 Persistence.createEntityManagerFactory(
                         PERSISTENCE_UNIT_NAME
                 );
+        DatabaseMigrator.run(entityManagerFactory);
         ensureIndexes();
     }
 

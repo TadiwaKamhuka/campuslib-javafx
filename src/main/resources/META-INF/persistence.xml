@@ -17,7 +17,7 @@
             <property name="jakarta.persistence.jdbc.driver"
                       value="org.sqlite.JDBC"/>
             <property name="jakarta.persistence.jdbc.url"
-                      value="jdbc:sqlite:campuslib.db"/>
+                      value="jdbc:sqlite:campuslib.db?foreign_keys=on"/>
 
             <property name="hibernate.dialect"
                       value="org.hibernate.community.dialect.SQLiteDialect"/>

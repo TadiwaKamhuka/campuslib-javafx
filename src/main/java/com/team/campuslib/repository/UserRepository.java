@@ -54,4 +54,20 @@ public class UserRepository {
     public void save(User user) {
         entityManager.persist(user);
     }
+
+    public Optional<User> findByMemberId(Long memberId) {
+        return entityManager
+                .createQuery(
+                        "SELECT u FROM User u WHERE u.memberId = :memberId",
+                        User.class)
+                .setParameter("memberId", memberId)
+                .getResultList()
+                .stream()
+                .findFirst();
+    }
+
+    public void delete(User user) {
+        entityManager.remove(
+                entityManager.contains(user) ? user : entityManager.merge(user));
+    }
 }

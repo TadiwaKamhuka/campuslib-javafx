@@ -19,7 +19,7 @@ public class MemberRepository {
     public List<Member> findAll() {
         return entityManager
                 .createQuery(
-                        "SELECT m FROM Member m ORDER BY m.fullName",
+                        "SELECT m FROM Member m WHERE m.deleted = false ORDER BY m.fullName",
                         Member.class)
                 .getResultList();
     }
@@ -32,9 +32,9 @@ public class MemberRepository {
         return entityManager
                 .createQuery(
                         "SELECT m FROM Member m "
-                                + "WHERE LOWER(m.fullName) LIKE :q "
+                                + "WHERE m.deleted = false AND (LOWER(m.fullName) LIKE :q "
                                 + "OR LOWER(m.email) LIKE :q "
-                                + "OR LOWER(m.phone) LIKE :q "
+                                + "OR LOWER(m.phone) LIKE :q) "
                                 + "ORDER BY m.fullName",
                         Member.class)
                 .setParameter("q", "%" + query.toLowerCase().trim() + "%")
@@ -75,7 +75,7 @@ public class MemberRepository {
 
     public long count() {
         return entityManager
-                .createQuery("SELECT COUNT(m) FROM Member m", Long.class)
+                .createQuery("SELECT COUNT(m) FROM Member m WHERE m.deleted = false", Long.class)
                 .getSingleResult();
     }
 
@@ -93,5 +93,19 @@ public class MemberRepository {
         if (member != null) {
             entityManager.remove(member);
         }
+    }
+
+    public List<com.team.campuslib.dto.MemberRow> findRows() {
+        return entityManager
+                .createQuery(
+                        "SELECT new com.team.campuslib.dto.MemberRow("
+                                + "m.id, m.fullName, m.email, m.phone, m.active, "
+                                + "u.username, u.active, "
+                                + "(SELECT COUNT(l) FROM Loan l "
+                                + "WHERE l.member.id = m.id AND l.returnDate IS NULL)) "
+                                + "FROM Member m LEFT JOIN User u ON u.memberId = m.id WHERE m.deleted = false "
+                                + "ORDER BY m.fullName",
+                        com.team.campuslib.dto.MemberRow.class)
+                .getResultList();
     }
 }

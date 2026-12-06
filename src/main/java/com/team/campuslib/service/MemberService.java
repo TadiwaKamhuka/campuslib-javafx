@@ -103,14 +103,21 @@ public class MemberService {
     public void deactivateMember(Long id) {
         SessionManager.getInstance().requireAdmin();
         setActive(id, false);
+        com.team.campuslib.util.AuditLog.record("MEMBER_DEACTIVATED", "member", id, "");
     }
 
     public void activateMember(Long id) {
         SessionManager.getInstance().requireAdmin();
         setActive(id, true);
+        com.team.campuslib.util.AuditLog.record("MEMBER_ACTIVATED", "member", id, "");
     }
 
     public void deleteMember(Long id) {
+        deleteMemberInternal(id);
+        com.team.campuslib.util.AuditLog.record("MEMBER_DELETED", "member", id, "");
+    }
+
+    private void deleteMemberInternal(Long id) {
         SessionManager.getInstance().requireAdmin();
         requireValid(ValidationHelper.validateMemberId(id));
 
@@ -129,20 +136,20 @@ public class MemberService {
                                 + "Deactivate the member instead.");
             }
 
+            var users = RepositoryFactory.createUserRepository(em);
+            users.findByMemberId(id).ifPresent(users::delete);
+
             if (repository.countLoans(id) > 0) {
-                throw new IllegalStateException(
-                        "This member has loan history and cannot be deleted. "
-                                + "Deactivate the member instead.");
+                Member member = repository.findById(id).orElseThrow();
+                member.setFullName("Deleted member #" + id);
+                member.setEmail("deleted-" + id + "@deleted.invalid");
+                member.setPhone(null);
+                member.setActive(false);
+                member.setDeleted(true);
+                member.setDeletedAt(java.time.LocalDateTime.now());
+            } else {
+                repository.deleteById(id);
             }
-
-            if (RepositoryFactory.createUserRepository(em)
-                    .existsByMemberId(id)) {
-                throw new IllegalStateException(
-                        "This member is linked to a user account and cannot be deleted. "
-                                + "Deactivate the member instead.");
-            }
-
-            repository.deleteById(id);
             return null;
         });
 
@@ -159,6 +166,14 @@ public class MemberService {
                             "Member not found with ID: " + id));
 
             member.setActive(active);
+            if (active) {
+                member.clearDeactivated();
+            } else {
+                member.markDeactivated();
+            }
+            RepositoryFactory.createUserRepository(em)
+                    .findByMemberId(id)
+                    .ifPresent(u -> u.setActive(active));
             return null;
         });
 
