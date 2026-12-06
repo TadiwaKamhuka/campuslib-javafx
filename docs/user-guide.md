@@ -45,3 +45,5 @@ Students can browse the catalog and borrow available books.
 - **Loan Rules:** See docs/loan-rules.md for borrowing and loan policy details. 
   
 - **Approval Status:** Newly registered student accounts start inactive and await admin approval before signing in. 
+  
+- **Account Requirements:** Usernames require at least 3 characters, passwords require at least 8 characters, and emails and usernames must be unique. 
